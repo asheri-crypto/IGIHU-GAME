@@ -41,7 +41,7 @@ class Game {
   void run();
 
  private:
-  enum class Mode { Loading, Intro, Title, Menu, Map, HeroSelect, Story, Fight, Result, Rhythm, RhythmResult, Codex, Settings, HowTo, Credits };
+  enum class Mode { Loading, Intro, Studio, Title, Menu, Map, HeroSelect, Story, Fight, Result, Rhythm, RhythmResult, Codex, Settings, HowTo, Credits };
   enum class Phase { Intro, Fighting, KO, RoundOver, MatchOver };
 
   // ---------------------------------------------------------------- core (Game.cpp)
@@ -67,9 +67,7 @@ class Game {
   void drawBack(const Stage& st, float camX, float zoom, float camY);
   const sf::Texture* portrait(const std::string& id);
   void loadPortraits();
-  void dress(Fighter& f);   // attach the painted sprite (if painted mode is on)
-  struct SpriteInfo { sf::Texture tex; float footX = 0; bool faded = false; };
-  std::map<std::string, SpriteInfo> sprites_;
+  std::map<std::string, sf::Texture> busts_;   // portraits rendered from the C++ characters
   void locationSounds(float dt, StageId st, bool inFight);
   float oneShotT_ = 4;
 
@@ -81,6 +79,9 @@ class Game {
   void updateSettings(float dt); void drawSettings();
   void drawHowTo(); void drawCredits(); void drawLoading(); void drawTitle(); void drawIntro();
   void drawIntore(float t);
+  void updateStudio(float dt); void drawStudio();
+  Fighter studioF_, studioDummy_;
+  int studioClip_ = 0; float studioT_ = 0; bool studioClose_ = false; bool studioAuto_ = true;
   V2 mapPoint(float lon, float lat) const;
   V2 levelNode(int level) const;
   int actOf(int level) const;

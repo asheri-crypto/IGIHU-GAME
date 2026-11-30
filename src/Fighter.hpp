@@ -3,6 +3,7 @@
 #include "Audio.hpp"
 #include "Data.hpp"
 #include "Mesh.hpp"
+#include "rig/CharacterRig.hpp"
 #include <array>
 #include <deque>
 #include <string>
@@ -34,7 +35,7 @@ struct Joints {
 
 // ---------------------------------------------------------------- moves
 enum class Limb { HandF, FootF, Weapon, Body };
-enum class MoveId { Jab, Swing, Slam, Kick, Sweep, Uppercut, Heavy, AirStrike, FlyKick, Special, Charge, COUNT };
+enum class MoveId { Jab, Swing, Slam, Kick, Sweep, Uppercut, Heavy, AirStrike, FlyKick, Special, Charge, Ultimate, COUNT };
 
 struct Move {
   const char* name;
@@ -84,7 +85,10 @@ class Fighter {
 
   void resetForRound(float x, int facing);
   void setVictory() { state = St::Victory; stateT = 0; }
-  void setPoseOverride(const Pose* p) { override_ = p ? *p : Pose{}; hasOverride_ = p != nullptr; }
+  void setPoseOverride(const Pose* p, const char* rigClip = nullptr) {
+    override_ = p ? *p : Pose{}; hasOverride_ = p != nullptr; overrideClip_ = rigClip ? rigClip : "";
+  }
+  bool hasRig() const { return rigInst != nullptr; }
   bool idleLike() const { return state == St::Idle || state == St::Walk || state == St::Crouch || state == St::Block; }
 
   // identity
@@ -105,10 +109,9 @@ class Fighter {
   float lastBlockPress = -10, parryWindow = 0;   // Keza's parry
   bool isClone = false;
   float time = 0;
-  // painted mode: the character's own artwork, animated as a "living painting"
-  const sf::Texture* sprite = nullptr;
-  float spriteFootX = 0;
-  bool spriteFaded = false;
+  // articulated C++ character (rig) - characters without a rig yet use the cut-out mesh
+  std::shared_ptr<rig::CharacterInstance> rigInst;
+  rig::Animator anim;
   Joints j;
 
  private:
@@ -120,8 +123,10 @@ class Fighter {
   void buildWeapon(Mesh& m, const Joints& J, bool back) const;
   void buildTorso(Mesh& m, const Joints& J) const;
   float weaponLen() const;
-  void drawPainted(sf::RenderTarget& rt, const sf::Texture& glow, float t, sf::Color tint) const;
-  sf::Transform paintedTransform(const Joints& J, float& outScale) const;
+  void driveRig(float dt);
+  std::string overrideClip_;
+  St lastState_ = St::Idle; MoveId lastMove_ = MoveId::Jab;
+  float landT_ = 0; bool wasAirborne_ = false;
 
   Pose pose_, from_;
   float walkPhase_ = 0;

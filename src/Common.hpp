@@ -57,7 +57,6 @@ struct Settings {
   int drums = 0;           // drum pieces restored (0..5)
   int hero = 0;            // last chosen hero
   bool prologueSeen = false;
-  bool painted = true;     // characters drawn from the poster artwork (false = animated cut-out)
   bool msaa = false;       // false = FXAA in shader (fast), true = 4x MSAA
 
   void load(const std::string& path) {
@@ -68,7 +67,7 @@ struct Settings {
       else if (k == "vsync") vsync = v; else if (k == "shake") shake = v;
       else if (k == "difficulty") difficulty = v; else if (k == "textSpeed") textSpeed = v;
       else if (k == "unlocked") unlocked = v; else if (k == "msaa") msaa = v;
-      else if (k == "drums") drums = v; else if (k == "hero") hero = v; else if (k == "prologue") prologueSeen = v; else if (k == "painted") painted = v;
+      else if (k == "drums") drums = v; else if (k == "hero") hero = v; else if (k == "prologue") prologueSeen = v;
     }
     master = std::clamp(master, 0, 100); music = std::clamp(music, 0, 100); sfx = std::clamp(sfx, 0, 100);
     difficulty = std::clamp(difficulty, 0, 2); textSpeed = std::clamp(textSpeed, 0, 2);
@@ -78,7 +77,7 @@ struct Settings {
     std::ofstream f(path);
     f << "master " << master << "\nmusic " << music << "\nsfx " << sfx << "\nresolution " << resolution
       << "\nfullscreen " << fullscreen << "\nvsync " << vsync << "\nshake " << shake
-      << "\ndifficulty " << difficulty << "\ntextSpeed " << textSpeed << "\nunlocked " << unlocked << "\nmsaa " << msaa << "\ndrums " << drums << "\nhero " << hero << "\nprologue " << prologueSeen << "\npainted " << painted << "\n";
+      << "\ndifficulty " << difficulty << "\ntextSpeed " << textSpeed << "\nunlocked " << unlocked << "\nmsaa " << msaa << "\ndrums " << drums << "\nhero " << hero << "\nprologue " << prologueSeen << "\n";
   }
 };
 

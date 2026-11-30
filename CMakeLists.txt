@@ -21,6 +21,9 @@ add_executable(igihu
   src/StoryMode.cpp
   src/Fight.cpp
   src/Rhythm.cpp
+  src/rig/Geometry.cpp
+  src/rig/CharacterRig.cpp
+  src/chars/Lysandros.cpp
 )
 target_compile_options(igihu PRIVATE -O2 -Wall -Wextra -Wno-unused-parameter)
 target_link_libraries(igihu PRIVATE SFML::Graphics SFML::Window SFML::Audio SFML::System Threads::Threads)

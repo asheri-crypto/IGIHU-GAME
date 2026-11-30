@@ -93,6 +93,9 @@ const Move& move(MoveId id) {
     m[10] = {"Charge", make(0, 40, -10, 20, 60, -20, 60, 60, 90, -20, 60, -40), make(0, 48, -14, 60, 40, -40, 50, 50, 60, -40, 40, -30),
              .45f, .6f, .4f, 13, {620, -360}, .55f, Limb::Body, 34};
     m[10].knockdown = true; m[10].heavy = true; m[10].lunge = 880;
+    m[11] = {"Ultimate", P::crouch, make(0, 30, -10, 60, 0, 50, 10, 50, 40, -30, 20, -10),
+             .62f, .26f, .6f, 30, {700, -520}, .7f, Limb::Weapon, 44};
+    m[11].knockdown = true; m[11].heavy = true; m[11].overhead = true; m[11].lunge = 460;
     return m;
   }();
   return moves[size_t(id)];
@@ -101,6 +104,7 @@ const Move& move(MoveId id) {
 // ---------------------------------------------------------------- fighter
 Fighter::Fighter(const FighterDef* d, float x, int face, int idx) : def(d), facing(face), index(idx) {
   maxHp = hp = shownHp = def->maxHp;
+  if (const rig::CharacterModel* m = rig::modelFor(def->id)) rigInst = std::make_shared<rig::CharacterInstance>(m);
   resetForRound(x, face);
 }
 
@@ -297,7 +301,7 @@ void Fighter::update(float dt, const Intent& in, Fighter& foe, Audio& audio, std
   const float spd = def->speed * rage, aspd = def->attackSpeed * rage;
   const bool wasGrounded = grounded;
 
-  if (hasOverride_) { pose_ = currentPose(); computeJoints(pose_); updateChains(dt); return; }
+  if (hasOverride_) { pose_ = currentPose(); computeJoints(pose_); updateChains(dt); driveRig(dt); return; }
 
   // frozen solid: no control until the ice breaks
   if (frozenT > 0) {
@@ -306,7 +310,7 @@ void Fighter::update(float dt, const Intent& in, Fighter& foe, Audio& audio, std
     if (!grounded) vel.y += 2700.f * dt;
     pos += vel * dt;
     if (pos.y >= GROUND_Y) { pos.y = GROUND_Y; grounded = true; vel.y = 0; }
-    computeJoints(pose_); updateChains(dt);
+    computeJoints(pose_); updateChains(dt); driveRig(0);
     return;
   }
 
@@ -329,6 +333,10 @@ void Fighter::update(float dt, const Intent& in, Fighter& foe, Audio& audio, std
         state = St::Teleport; stateT = 0; teleportT_ = 0;
         teleportX_ = clampf(foe.pos.x - foe.facing * 150.f, stageL + 60, stageR - 60);
         audio.play(Sfx::Teleport, .9f);
+      } else if (m == MoveId::Special && def->hero && energy >= 100 && rigInst) {
+        energy -= 100;                       // full bar: ultimate
+        startMove(MoveId::Ultimate, audio);
+        audio.play(Sfx::SlowMo, 1.f, 1.2f);
       } else if (m != MoveId::Special || energy >= 50) {
         if (m == MoveId::Special) energy -= 50;
         startMove(m, audio);
@@ -467,6 +475,7 @@ void Fighter::update(float dt, const Intent& in, Fighter& foe, Audio& audio, std
   else pose_ = lerpPose(pose_, target, std::min(1.f, dt * (state == St::Walk ? 14.f : 16.f)));
   computeJoints(pose_);
   updateChains(dt);
+  driveRig(dt);
 
   // ---------------------------------------------------------- hits
   if (state == St::Attack && curMove != MoveId::Special) {
@@ -547,6 +556,67 @@ void Fighter::updateChains(float dt) {
   float wind = std::sin(time * 1.7f) * 90.f;
   if (hasCape) sim(cape_, capePrev_, capeAnchor, 11.f * s * L.capeLen, V2{-facing * 120.f - vel.x * .6f + wind, 1400.f}, .94f);
   if (hasHair) sim(hair_, hairPrev_, hairAnchor, 7.f * s * L.hairLen, V2{-facing * 80.f - vel.x * .5f + wind, 1500.f}, .92f);
+}
+
+// ---------------------------------------------------------------- rig animation
+// Chooses the animation clip for the current fight state, drives attacks by the move's exact
+// timing, solves the rig, and publishes its joints for hit detection and effects.
+void Fighter::driveRig(float dt) {
+  if (!rigInst) return;
+  bool changed = state != lastState_ || (state == St::Attack && curMove != lastMove_);
+  if (!grounded) wasAirborne_ = true;
+  if (grounded && wasAirborne_ && (state == St::Idle || state == St::Walk)) { landT_ = .32f; wasAirborne_ = false; changed = true; }
+  if (grounded && state != St::Jump && state != St::Attack) wasAirborne_ = false;
+  landT_ = std::max(0.f, landT_ - dt);
+  std::string clip = "idle";
+  float u = -1;   // >= 0: drive the clip by normalised time
+  if (hasOverride_) clip = overrideClip_.empty() ? "stand" : overrideClip_;
+  else switch (state) {
+    case St::Idle: clip = landT_ > 0 ? "land" : "idle"; break;
+    case St::Walk: clip = landT_ > 0 ? "land" : "walk"; break;
+    case St::Crouch: clip = "crouch"; break;
+    case St::Block: case St::Blockstun: clip = pose_.lFu > 60 ? "crouchblock" : "block"; break;
+    case St::Jump: clip = "jump"; u = vel.y < 0 ? .15f + .4f * (1 - clampf(-vel.y / 1020.f, 0, 1)) : .55f + .45f * clampf(vel.y / 900.f, 0, 1); break;
+    case St::Dash: case St::Teleport: clip = dashDir_ == facing ? "run" : "dodge"; break;
+    case St::Hitstun: clip = "hit"; break;
+    case St::Knockdown: clip = "knockback"; u = grounded ? .7f + .3f * clampf(stateT, 0, 1) : clampf(stateT / .6f, 0, .7f); break;
+    case St::GetUp: clip = "getup"; u = clampf(stateT / .5f, 0, 1); break;
+    case St::KO: clip = "defeat"; u = clampf(stateT / 1.2f, 0, 1); break;
+    case St::Victory: clip = "victory"; break;
+    case St::Cast: clip = "cast"; break;
+    case St::Attack: {
+      static const char* names[] = {"light", "light2", "heavy", "kick", "sweep", "rising", "heavy", "air", "flykick", "special", "run", "ultimate"};
+      clip = names[size_t(curMove)];
+      const Move& m = move(curMove);
+      float aspd = def->attackSpeed * (rageT > 0 ? 1.3f : 1.f);
+      float su = m.startup / aspd, ac = m.active / aspd, rc = m.recovery / aspd, t = stateT;
+      if (curMove == MoveId::Ultimate) u = clampf(t / (su + ac + rc), 0, 1);
+      else if (t < su) u = .35f * t / su;
+      else if (t < su + ac) u = .35f + .27f * (t - su) / ac;
+      else u = .62f + .38f * clampf((t - su - ac) / rc, 0, 1);
+      break;
+    }
+    default: break;
+  }
+  if (changed || anim.current() != clip) anim.play(clip, state == St::Attack ? .06f : .12f, changed);
+  if (u >= 0) anim.setTime(u);
+  anim.update(dt);
+  rig::RigPose rp = anim.pose(*rigInst->model());
+  lastState_ = state; lastMove_ = curMove;
+  bool lying = state == St::Knockdown || state == St::KO || state == St::GetUp || (hasOverride_ && overrideClip_ == "defeat");
+  rigInst->update(dt, rp, pos, def->build.s / 1.32f, facing, grounded || lying);
+  // publish rig joints for hit detection, trails and effects
+  using rig::Bone;
+  j.hip = rigInst->joint(rig::Spine);
+  j.chest = rigInst->joint(rig::Neck);
+  j.neck = rigInst->joint(rig::Head);
+  j.head = lerp(rigInst->joint(rig::Head), rigInst->jointEnd(rig::Head), .5f);
+  j.sh = rigInst->joint(rig::ArmF);
+  j.elF = rigInst->joint(rig::ForeF); j.haF = rigInst->jointEnd(rig::HandF);
+  j.elB = rigInst->joint(rig::ForeB); j.haB = rigInst->jointEnd(rig::HandB);
+  j.knF = rigInst->joint(rig::ShinF); j.ftF = rigInst->jointEnd(rig::FootF);
+  j.knB = rigInst->joint(rig::ShinB); j.ftB = rigInst->jointEnd(rig::FootB);
+  j.wA = rigInst->weaponBase(); j.wB = rigInst->weaponTip();
 }
 
 // ---------------------------------------------------------------- rendering
@@ -894,82 +964,6 @@ void Fighter::buildMesh(Mesh& m, const Joints& J) const {
   if (L.pauldrons) m.ellipse(J.sh - V2{0, 2.f * s}, V2{11.f * t, 0}, V2{0, 7.f * t}, L.metal, 14);
 }
 
-// ---------------------------------------------------------------- painted characters
-// The poster artwork is drawn as-is; the invisible skeleton still runs the combat. Its pose is
-// translated into a transform: shear for leaning (feet stay planted), squash and stretch for
-// crouching, jumping and breathing, bob for walking, and rotation for falling.
-sf::Transform Fighter::paintedTransform(const Joints& J, float& outScale) const {
-  auto ts = sprite->getSize();
-  float full = spriteFaded ? ts.y / .86f : float(ts.y);            // faded sprites lost their feet
-  float k = 236.f * def->build.s / 1.3f / full;
-  outScale = k;
-  const Pose& p = pose_;
-  float stride = std::abs(p.lFu - p.lBu);                           // walking makes the legs spread
-  float crouch = clampf((p.lFl - 35.f) / 110.f, 0, 1);
-  float breathe = std::sin(time * 3.f + index) * .012f;
-  float lean = clampf((p.torso - 8.f) / 60.f, -.6f, .7f);           // forward lean from the torso angle
-  if (state == St::Hitstun || state == St::Blockstun) lean -= .25f * (1 - clampf(stateT / .3f, 0, 1));
-  if (state == St::Attack) lean += .12f;
-  float sy = (1 + breathe) * (1 - crouch * .28f), sx = 1 - breathe * .5f + crouch * .08f;
-  if (!grounded && state == St::Jump) { sy *= 1.06f; sx *= .95f; }
-  if (state == St::Attack) { const Move& m = move(curMove); if (stateT > m.startup / def->attackSpeed) sx *= 1.07f; }
-  float bob = -std::min(stride, 60.f) * .09f;
-  // pivot point on the ground between the feet
-  V2 foot{pos.x, J.hip.y + (def->build.thigh + def->build.shin) * def->build.s * .97f};
-  if (grounded) foot.y = std::min(foot.y, pos.y);
-  float lift = 0.f;   // faded sprites stand on the ground; mist hides where their legs fade out
-  float rot = 0;
-  if (std::abs(p.rot) > 30.f) { rot = p.rot * float(facing); lean = 0; }   // knocked down / KO
-  sf::Transform tr;
-  tr.translate(foot + V2{0, bob - lift * (1 - std::abs(rot) / 95.f)});
-  tr.rotate(sf::degrees(rot));
-  if (std::abs(rot) > 30.f) tr.translate({0, -ts.y * k * .18f});
-  sf::Transform shear(1, -lean * .35f * float(facing), 0, 0, 1, 0, 0, 0, 1);  // lean: top moves, feet stay
-  tr.combine(shear);
-  tr.scale({sx * k * float(facing), sy * k});
-  tr.translate({-spriteFootX, -float(ts.y)});
-  return tr;
-}
-
-void Fighter::drawPainted(sf::RenderTarget& rt, const sf::Texture& glow, float t, sf::Color tint) const {
-  float k = 1;
-  sf::Transform tr = paintedTransform(j, k);
-  sf::Sprite sp(*sprite);
-  auto draw = [&](sf::Color c, sf::BlendMode bm, V2 off, const sf::Transform& base) {
-    sp.setColor(c);
-    sf::Transform t2; t2.translate(off); t2.combine(base);
-    sf::RenderStates rs(t2); rs.blendMode = bm;
-    rt.draw(sp, rs);
-  };
-  (void)glow;
-  std::uint8_t a = std::uint8_t(255 * alphaMul);
-  // afterimages
-  float gi = 0;
-  for (const Joints& g : ghosts_) {
-    gi += 1;
-    draw(alpha(def->rim, .25f / gi * alphaMul), sf::BlendAdd, g.hip - j.hip, tr);
-  }
-  // rim light: offset copies behind the painting
-  sf::Color rim = isClone ? sf::Color(170, 120, 255) : def->rim;
-  draw(alpha(rim, .35f * alphaMul), sf::BlendAdd, {-2.5f * float(facing), -1.5f}, tr);
-  draw(alpha(rim, .2f * alphaMul), sf::BlendAdd, {2.f * float(facing), -2.f}, tr);
-  if (spriteFaded && std::abs(pose_.rot) < 30.f) {   // ground mist around the faded legs
-    for (int i = 0; i < 3; i++) {
-      sf::Sprite m(glow); m.setOrigin({64, 64}); m.setScale({1.1f + i * .25f, .35f});
-      m.setPosition({pos.x + (i - 1) * 18.f + std::sin(t * 1.3f + i) * 6.f, pos.y - 14.f - i * 6.f});
-      m.setColor(sf::Color(200, 205, 220, std::uint8_t(70 * alphaMul))); rt.draw(m);
-    }
-  }
-  sf::Color body = mul(tint, sf::Color(255, 255, 255, a));
-  if (isClone) body = sf::Color(70, 50, 110, std::uint8_t(200 * alphaMul));
-  draw(body, sf::BlendAlpha, {0, 0}, tr);
-  if (flash > 0) draw(sf::Color(255, 245, 235, std::uint8_t(160 * flash / .12f)), sf::BlendAdd, {0, 0}, tr);
-  if (poisonT > 0) draw(sf::Color(60, 200, 80, 60), sf::BlendAdd, {0, 0}, tr);
-  if (burnT > 0) draw(sf::Color(255, 110, 30, std::uint8_t(50 + 30 * std::sin(t * 20))), sf::BlendAdd, {0, 0}, tr);
-  if (frozenT > 0) draw(sf::Color(120, 200, 255, 130), sf::BlendAdd, {0, 0}, tr);
-  else if (slowT > 0) draw(sf::Color(60, 110, 220, 60), sf::BlendAdd, {0, 0}, tr);
-}
-
 void Fighter::draw(sf::RenderTarget& rt, const sf::Texture& glow, float t, sf::Color tint) const {
   const float s = def->build.s;
   sf::Color rim = def->rim;
@@ -983,7 +977,7 @@ void Fighter::draw(sf::RenderTarget& rt, const sf::Texture& glow, float t, sf::C
          alpha(rageGlow > 0 ? sf::Color(255, 40, 30) : rim, (.08f + rageGlow * .3f + .03f * std::sin(t * 3)) * alphaMul));
   float gi = 0;
   for (const Joints& g : ghosts_) {
-    if (sprite) break;
+    if (rigInst) break;
     gi += 1;
     Mesh gm; gm.tint = tint; buildMesh(gm, g);
     gm.drawFlat(rt, alpha(slowT > 0 ? sf::Color(90, 140, 230) : rim, .22f / (gi * gi) * alphaMul), {0, 0});
@@ -997,8 +991,14 @@ void Fighter::draw(sf::RenderTarget& rt, const sf::Texture& glow, float t, sf::C
     }
     rt.draw(va, sf::BlendAdd);
   }
-  if (sprite) {
-    drawPainted(rt, glow, t, tint);
+  if (rigInst) {
+    sf::Color overlay = sf::Color::Transparent;
+    if (frozenT > 0) overlay = sf::Color(140, 210, 255, 130);
+    else if (burnT > 0) overlay = sf::Color(255, 110, 30, std::uint8_t(50 + 30 * std::sin(t * 20)));
+    else if (poisonT > 0) overlay = sf::Color(70, 200, 90, 60);
+    else if (slowT > 0) overlay = sf::Color(70, 120, 230, 45);
+    if (isClone) overlay = sf::Color(50, 30, 90, 190);
+    rigInst->draw(rt, tint, rim, flash > 0 ? flash / .12f * .55f : 0.f, alphaMul, overlay);
   } else {
   Mesh m; m.tint = tint;
   buildMesh(m, j);
@@ -1017,7 +1017,7 @@ void Fighter::draw(sf::RenderTarget& rt, const sf::Texture& glow, float t, sf::C
   else if (slowT > 0) m.drawFlat(rt, sf::Color(60, 110, 200, 35), {0, 0});
   }
   const Look& L = def->look;
-  if (L.glow.a > 0 && state != St::KO && !sprite) {
+  if (L.glow.a > 0 && state != St::KO && !rigInst) {
     V2 up = dUp(j.headAng, facing), fw = forwardOf(up, facing);
     V2 eye = j.head + fw * def->build.headR * s * .6f + up * def->build.headR * s * .12f;
     glowAt(eye, V2{.25f, .14f} * s, alpha(L.glow, alphaMul));

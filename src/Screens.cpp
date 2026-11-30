@@ -1,5 +1,6 @@
 // IGIHU - menus, world map of Rwanda, hero select, villain codex, settings and info screens.
 #include "Game.hpp"
+#include "rig/CharacterRig.hpp"
 
 namespace ig {
 
@@ -75,11 +76,79 @@ void Game::drawIntore(float t) {
     f.facing = i % 2 ? -1 : 1;
     f.pos = {camX - 520 + i * 260.f, GROUND_Y - jump};
     f.grounded = jump < 1.f;
-    f.setPoseOverride(&namedPose(std::sin(ph) > 0 ? PoseName::Raise : PoseName::Victory));
+    f.setPoseOverride(&namedPose(std::sin(ph) > 0 ? PoseName::Raise : PoseName::Victory), std::sin(ph) > 0 ? "raise" : "victory");
     f.update(1.f / 60.f, {}, intore_[0], audio_, hits_, spawns_, -9999, 9999);
     f.drawShadow(rt); f.draw(rt, gfx_.glow, time_, sf::Color(235, 225, 210));
   }
   rt.setView(sf::View(sf::FloatRect({0, 0}, {W, H})));
+}
+
+// ------------------------------------------------------------------ character studio
+// A turntable to inspect the C++ characters: every animation, full body or face close-up.
+static const char* kStudioClips[] = {"idle", "walk", "run", "jump", "land", "light", "heavy", "block", "dodge", "hit",
+                                     "knockback", "getup", "victory", "defeat", "special", "ultimate"};
+static const char* kStudioNames[] = {"1. Idle", "2. Walking", "3. Running", "4. Jumping", "5. Landing", "6. Light attack",
+                                     "7. Heavy attack", "8. Blocking", "9. Dodging", "10. Taking damage", "11. Knockback",
+                                     "12. Getting up", "13. Victory", "14. Defeat", "15. Special attack", "16. Ultimate attack"};
+
+void Game::updateStudio(float dt) {
+  using K = sf::Keyboard::Key;
+  if (!studioF_.def) { studioF_ = Fighter(&data_.heroes[0], 1200, 1, 0); studioDummy_ = Fighter(&data_.heroes[1], 2000, -1, 1); }
+  const int n = int(std::size(kStudioClips));
+  bool restart = false;
+  if (pressed(K::Right) || pressed(K::D)) { studioClip_ = (studioClip_ + 1) % n; restart = true; studioAuto_ = false; }
+  if (pressed(K::Left) || pressed(K::A)) { studioClip_ = (studioClip_ + n - 1) % n; restart = true; studioAuto_ = false; }
+  if (pressed(K::C)) studioClose_ = !studioClose_;
+  if (pressed(K::Space)) restart = true;
+  if (back()) { setMode(Mode::Menu); return; }
+  studioT_ += dt;
+  const auto* model = rig::modelFor(studioF_.def->id);
+  float dur = model ? model->clips.at(kStudioClips[studioClip_]).duration : 1.f;
+  bool loops = model && model->clips.at(kStudioClips[studioClip_]).loop;
+  if (!loops && studioT_ > dur + .8f) { restart = true; }
+  if (studioAuto_ && studioT_ > std::max(2.6f, dur + .8f) && loops) { studioClip_ = (studioClip_ + 1) % n; restart = true; }
+  if (restart) { studioT_ = 0; studioF_.anim.play(kStudioClips[studioClip_], .1f, true); }
+  studioF_.pos = {1200, GROUND_Y};
+  studioF_.setPoseOverride(&namedPose(PoseName::Idle), kStudioClips[studioClip_]);
+  Intent none;
+  studioF_.update(dt, none, studioDummy_, audio_, hits_, spawns_, -9999, 9999);
+}
+
+void Game::drawStudio() {
+  sf::RenderTarget& rt = *rt_;
+  if (!studioF_.def) return;
+  // studio backdrop with a floor grid
+  sf::VertexArray bg(sf::PrimitiveType::TriangleStrip);
+  bg.append({{0, 0}, sf::Color(46, 48, 62)}); bg.append({{W, 0}, sf::Color(46, 48, 62)});
+  bg.append({{0, H}, sf::Color(16, 16, 22)}); bg.append({{W, H}, sf::Color(16, 16, 22)});
+  rt.draw(bg);
+  sf::Sprite g(gfx_.glow); g.setOrigin({64, 64}); g.setScale({7, 6}); g.setPosition({W / 2, H / 2});
+  g.setColor(sf::Color(120, 150, 255, 40)); rt.draw(g, sf::BlendAdd);
+  float zoom = studioClose_ ? 5.2f : 1.75f;
+  V2 focus = studioClose_ ? studioF_.j.head + V2{6, 4} : V2{1200, GROUND_Y - 120};
+  rt.setView(sf::View(focus, V2{W / zoom, H / zoom}));
+  if (!studioClose_) {
+    sf::VertexArray grid(sf::PrimitiveType::Lines);
+    for (int i = -12; i <= 12; i++) {
+      grid.append({{1200 + i * 40.f, GROUND_Y}, sf::Color(120, 130, 170, 60)});
+      grid.append({{1200 + i * 70.f, GROUND_Y + 120}, sf::Color(120, 130, 170, 0)});
+    }
+    grid.append({{900, GROUND_Y}, sf::Color(150, 160, 200, 120)}); grid.append({{1500, GROUND_Y}, sf::Color(150, 160, 200, 120)});
+    rt.draw(grid);
+    studioF_.drawShadow(rt);
+  }
+  studioF_.draw(rt, gfx_.glow, time_, sf::Color(245, 242, 238));
+  rt.setView(sf::View(sf::FloatRect({0, 0}, {W, H})));
+  text("CHARACTER STUDIO", gfx_.title, 34, {40, 24}, sf::Color::White, 0, 2);
+  text(studioF_.def->name + "  -  " + studioF_.def->title, gfx_.ui, 20, {42, 78}, alpha(studioF_.def->rim, 1), 0, 1);
+  text(kStudioNames[studioClip_], gfx_.title, 30, {W - 40, 26}, sf::Color(255, 215, 150), 1.f, 2);
+  if (const auto* m = rig::modelFor(studioF_.def->id)) {
+    char buf[160]; size_t tris = 0; for (auto& s : m->shapes) tris += s.tris.size() / 3;
+    std::snprintf(buf, sizeof buf, "Rendered live in C++: %zu vector shapes, %zu triangles, %d bones, cloth cape, hair springs",
+                  m->shapes.size(), tris, int(rig::BONE_COUNT));
+    text(buf, gfx_.ui, 15, {42, H - 60}, sf::Color(200, 205, 220), 0, 1);
+  }
+  text("LEFT / RIGHT animation     C face close-up     SPACE replay     ESC back", gfx_.ui, 14, {42, H - 34}, sf::Color(170, 170, 185), 0, 1);
 }
 
 // ------------------------------------------------------------------ title + loading
@@ -130,9 +199,9 @@ void Game::updateMenu(float dt) {
   menuHeroA_.update(dt, none, menuHeroB_, audio_, hits_, spawns_, -5000, 5000);
   menuHeroB_.update(dt, none, menuHeroA_, audio_, hits_, spawns_, -5000, 5000);
   if (audio_.currentTrack() != Track::Menu) audio_.playMusic(Track::Menu, 2.f);
-  const int n = 8;
+  const int n = 9;
   std::vector<sf::FloatRect> rects;
-  for (int i = 0; i < n; i++) rects.push_back(sf::FloatRect({80, 230 + i * 50.f - 6}, {440, 46}));
+  for (int i = 0; i < n; i++) rects.push_back(sf::FloatRect({80, 215 + i * 48.f - 6}, {440, 44}));
   int r = menuInput(menuSel_, n, rects);
   if (back()) menuSel_ = n - 1;
   switch (r) {
@@ -150,10 +219,11 @@ void Game::updateMenu(float dt) {
       else startRhythm(std::clamp(cleared / 4 - (cleared % 4 == 0 && cleared > 0 ? 1 : 0), 0, 4), false);
       break;
     }
-    case 4: setMode(Mode::HowTo); break;
-    case 5: settingsSel_ = 0; settingsReturn_ = Mode::Menu; setMode(Mode::Settings); break;
-    case 6: setMode(Mode::Credits); break;
-    case 7: quit_ = true; break;
+    case 4: studioClip_ = 0; studioAuto_ = true; setMode(Mode::Studio); break;
+    case 5: setMode(Mode::HowTo); break;
+    case 6: settingsSel_ = 0; settingsReturn_ = Mode::Menu; setMode(Mode::Settings); break;
+    case 7: setMode(Mode::Credits); break;
+    case 8: quit_ = true; break;
     default: break;
   }
 }
@@ -167,8 +237,8 @@ void Game::drawMenu() {
   rt.draw(side);
   std::string first = settings_.prologueSeen ? "CONTINUE JOURNEY" : "NEW JOURNEY";
   std::string firstKin = settings_.prologueSeen ? "Komeza urugendo" : "Urugendo rushya";
-  drawMenuList({first, "REPLAY PROLOGUE", "VILLAIN CODEX", "INGOMA DRUM", "HOW TO PLAY", "SETTINGS", "CREDITS", "QUIT"},
-               {firstKin, "Intangiriro", "Ibicucu", "Ingoma", "Uko bakina", "Igenamiterere", "Abayikoze", "Sohoka"}, menuSel_, {80, 230}, 50);
+  drawMenuList({first, "REPLAY PROLOGUE", "VILLAIN CODEX", "INGOMA DRUM", "CHARACTER STUDIO", "HOW TO PLAY", "SETTINGS", "CREDITS", "QUIT"},
+               {firstKin, "Intangiriro", "Ibicucu", "Ingoma", "Abakinnyi", "Uko bakina", "Igenamiterere", "Abayikoze", "Sohoka"}, menuSel_, {80, 215}, 48);
   // progress summary
   panel(sf::FloatRect({W - 330, 30}, {300, 92}), .75f);
   text("PROGRESS  (Aho ugeze)", gfx_.ui, 14, {W - 310, 44}, sf::Color(255, 210, 150), 0, 0, sf::Color::Black, 2);
@@ -432,15 +502,15 @@ static const char* kSpeed[] = {"SLOW (Buhoro)", "NORMAL", "FAST (Vuba)"};
 void Game::updateSettings(float dt) {
   menuStage_.update(dt);
   using K = sf::Keyboard::Key;
-  const int count = 12;
+  const int count = 11;
   std::vector<sf::FloatRect> rects;
   for (int i = 0; i < count; i++) rects.push_back(sf::FloatRect({240, 140 + i * 41.f}, {800, 40}));
   int chosen = menuInput(settingsSel_, count, rects);
   int dir = 0;
   if (pressed(K::Left) || pressed(K::A)) dir = -1;
   if (pressed(K::Right) || pressed(K::D)) dir = 1;
-  if (chosen >= 0 && chosen != 11) dir = 1;
-  if (back() || chosen == 11) {
+  if (chosen >= 0 && chosen != 10) dir = 1;
+  if (back() || chosen == 10) {
     settings_.save(settingsPath_);
     setMode(settingsReturn_);
     if (settingsReturn_ == Mode::Menu) audio_.playMusic(Track::Menu, 1.f);
@@ -460,7 +530,6 @@ void Game::updateSettings(float dt) {
     case 7: settings_.difficulty = (settings_.difficulty + dir + 3) % 3; break;
     case 8: settings_.textSpeed = (settings_.textSpeed + dir + 3) % 3; break;
     case 9: settings_.msaa = !settings_.msaa; resizeTarget(); break;
-    case 10: settings_.painted = !settings_.painted; dress(menuHeroA_); dress(menuHeroB_); break;
   }
   if (video) applyVideo();
   settings_.save(settingsPath_);
@@ -487,7 +556,7 @@ void Game::drawSettings() {
     {"SCREEN SHAKE", "", settings_.shake ? "ON" : "OFF", -1}, {"DIFFICULTY", "", kDiff[settings_.difficulty], -1},
     {"TEXT SPEED", "", kSpeed[settings_.textSpeed], -1},
     {"ANTI-ALIASING", "", settings_.msaa ? "MSAA x4 (sharpest)" : "FXAA (fastest)", -1},
-    {"CHARACTERS", "Abakinnyi", settings_.painted ? "PAINTED (poster art)" : "ANIMATED CUT-OUT", -1}, {"BACK", "Subira inyuma", "", -1}};
+    {"BACK", "Subira inyuma", "", -1}};
   for (int i = 0; i < int(rows.size()); i++) {
     float y = 140 + i * 41.f; bool s = i == settingsSel_;
     if (s) { sf::RectangleShape h({800, 40}); h.setPosition({240, y}); h.setFillColor(sf::Color(255, 170, 80, 50)); rt.draw(h);

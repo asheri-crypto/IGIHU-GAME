@@ -108,9 +108,8 @@ Game::Game() {
   menuStage_.init(StageId::Kigali);
   menuHeroA_ = Fighter(&data_.heroes[0], 1200, -1, 0);
   menuHeroB_ = Fighter(&data_.heroes[1], 1100, -1, 0);
-  dress(menuHeroA_); dress(menuHeroB_);
-  menuHeroA_.setPoseOverride(&namedPose(PoseName::Look));
-  menuHeroB_.setPoseOverride(&namedPose(PoseName::Stand));
+  menuHeroA_.setPoseOverride(&namedPose(PoseName::Look), "look");
+  menuHeroB_.setPoseOverride(&namedPose(PoseName::Stand), "stand");
   hero_ = settings_.hero; heroSel_ = hero_;
   // Intore dancers (traditional Rwandan warrior dance) for celebrations: long white headdress, beads, spear
   intoreDef_.id = "intore"; intoreDef_.name = "INTORE"; intoreDef_.portrait = "";
@@ -125,38 +124,38 @@ Game::Game() {
   if (const char* d = std::getenv("IGIHU_SHOTS")) shotDir_ = d;
 }
 
-void Game::loadPortraits() {
-  auto load = [&](const std::string& id) {
-    sf::Texture t;
-    if (t.loadFromFile("assets/portraits/" + id + ".png")) { t.setSmooth(true); portraits_[id] = std::move(t); }
-  };
-  for (auto& h : data_.heroes) load(h.portrait);
-  for (auto& v : data_.villains) load(v.portrait);
-  load("poster");
-  // painted sprites cut from the roster poster by tools/make_sprites.py
-  try {
-    Json meta = Json::parseFile("assets/sprites/sprites.json");
-    for (auto& [id, m] : meta.fields()) {
-      SpriteInfo si;
-      if (!si.tex.loadFromFile("assets/sprites/" + id + ".png")) continue;
-      si.tex.setSmooth(true);
-      si.footX = m["footX"].f(); si.faded = m["fadedFeet"].b();
-      sprites_[id] = std::move(si);
-    }
-  } catch (...) {}
-}
+void Game::loadPortraits() {}
 
-void Game::dress(Fighter& f) {
-  f.sprite = nullptr;
-  if (!settings_.painted || !f.def) return;
-  auto it = sprites_.find(f.def->id);
-  if (it == sprites_.end()) return;
-  f.sprite = &it->second.tex; f.spriteFootX = it->second.footX; f.spriteFaded = it->second.faded;
-}
-
+// Portraits are not images: each one is rendered once from the character's own C++ model.
 const sf::Texture* Game::portrait(const std::string& id) {
-  auto it = portraits_.find(id);
-  return it == portraits_.end() ? nullptr : &it->second;
+  auto it = busts_.find(id);
+  if (it != busts_.end()) return &it->second;
+  const FighterDef* d = data_.byId(id);
+  if (!d) return nullptr;
+  sf::RenderTexture r;
+  if (!r.resize({340, 440})) return nullptr;
+  r.setSmooth(true);
+  // studio backdrop: dark gradient with a soft glow in the character's colour
+  sf::VertexArray bg(sf::PrimitiveType::TriangleStrip);
+  bg.append({{0, 0}, sf::Color(30, 28, 40)}); bg.append({{340, 0}, sf::Color(30, 28, 40)});
+  bg.append({{0, 440}, sf::Color(8, 8, 12)}); bg.append({{340, 440}, sf::Color(8, 8, 12)});
+  r.draw(bg);
+  sf::Sprite g(gfx_.glow); g.setOrigin({64, 64}); g.setScale({3.6f, 3.6f}); g.setPosition({170, 170});
+  g.setColor(alpha(d->rim, .35f)); r.draw(g, sf::BlendAdd);
+  Fighter f(d, 0, d->hero ? 1 : -1, 0);
+  Fighter dummy(d, 400, -1, 1);
+  f.setPoseOverride(&namedPose(PoseName::Stand), "stand");
+  Intent none;
+  for (int i = 0; i < 40; i++) f.update(1.f / 30.f, none, dummy, audio_, hits_, spawns_, -9999, 9999);
+  V2 head = f.j.head;
+  if (!test_.empty()) std::fprintf(stderr, "portrait %s head %.1f %.1f rig %d\n", id.c_str(), head.x, head.y, int(f.hasRig()));
+  float zoom = 2.5f * 1.32f / d->build.s;
+  r.setView(sf::View(head + V2{-4.f * f.facing, 40.f / zoom * 1.3f}, V2{340.f / zoom, 440.f / zoom}));
+  f.draw(r, gfx_.glow, 0, sf::Color(240, 236, 232));
+  r.display();
+  busts_[id] = r.getTexture();
+  busts_[id].setSmooth(true);
+  return &busts_[id];
 }
 
 void Game::applyVideo() {
@@ -251,6 +250,12 @@ void Game::update(float dt) {
         else if (test_ == "map") { settings_.unlocked = 9; setMode(Mode::Map); }
         else if (test_ == "menu") setMode(Mode::Menu);
         else if (test_ == "intro") setMode(Mode::Intro);
+        else if (test_ == "portrait") {
+          for (const char* id : {"lysandros", "keza", "warlord"})
+            if (const sf::Texture* t = portrait(id)) (void)t->copyToImage().saveToFile(shotDir_ + "/portrait_" + id + ".png");
+          quit_ = true;
+        }
+        else if (test_ == "studio") { studioClip_ = std::getenv("IGIHU_CLIP") ? std::atoi(std::getenv("IGIHU_CLIP")) : 0; studioClose_ = std::getenv("IGIHU_CLOSE") != nullptr; studioAuto_ = std::getenv("IGIHU_HOLD") == nullptr; setMode(Mode::Studio); }
         else if (test_ == "credits") setMode(Mode::Credits);
         else if (test_ == "select") setMode(Mode::HeroSelect);
         else if (test_ == "codex") { settings_.unlocked = 7; setMode(Mode::Codex); }
@@ -274,6 +279,7 @@ void Game::update(float dt) {
       if (!pressed_.empty() || click_) { audio_.play(Sfx::Gong, .8f); setMode(Mode::Menu); }
       break;
     case Mode::Menu: updateMenu(dt); locationSounds(dt, StageId::Kigali, false); break;
+    case Mode::Studio: updateStudio(dt); break;
     case Mode::Map: updateMap(dt); audio_.setLocation(-1); break;
     case Mode::HeroSelect: updateHeroSelect(dt); break;
     case Mode::Codex: updateCodex(dt); break;
@@ -500,6 +506,7 @@ void Game::render() {
   switch (mode_) {
     case Mode::Loading: drawLoading(); break;
     case Mode::Intro: drawIntro(); break;
+    case Mode::Studio: drawStudio(); break;
     case Mode::Title: drawTitle(); break;
     case Mode::Menu: drawMenu(); break;
     case Mode::Map: drawMap(); break;

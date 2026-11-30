@@ -21,8 +21,6 @@ void Game::startStory(std::vector<Line> lines, std::function<void()> done) {
   sShadows_.clear();
   for (const char* id : {"fallen_count", "warlord", "frost_enchantress", "ogre_chieftain", "dread_queen", "shadow_general"})
     if (const FighterDef* d = data_.byId(id)) sShadows_.emplace_back(d, 0, -1, 1);
-  dress(sHero_); dress(sPartner_); dress(sVillain_);
-  for (auto& f : sShadows_) dress(f);
   audio_.playMusic(Track::Story, 2.f);
   setMode(Mode::Story);
   setupSlide();
@@ -188,7 +186,11 @@ void Game::drawScene(const Line& l, float t) {
   else if (sc == "aftermath") plan = {Med, Close, Wide};
   else if (sc == "triumph") plan = {Low, High};
   else if (sc == "landscape" || sc == "legend") plan = {Wide, High};
-  const float shotLen = 3.2f;
+  // direct conversations: open on a close-up of whoever is speaking (shot / reverse-shot)
+  bool talking = !l.speaker.empty() && (sc == "face" || sc == "heroes" || sc == "camp" || sc == "approach" ||
+                                         sc == "villain" || sc == "aftermath" || sc == "triumph");
+  if (talking) plan = {Close, Over, Close, Low};
+  const float shotLen = talking ? 2.6f : 3.2f;
   if (sc == "reveal") plan = {Med};
   int shot = int(t / shotLen) % int(plan.size());
   float st = std::fmod(t, shotLen) / shotLen;   // progress inside the shot, for a slow push-in
@@ -209,9 +211,17 @@ void Game::drawScene(const Line& l, float t) {
   storyStage_.drawGround(rt, gfx_);
   lensX_ = camX;
   camX = baseCamX;   // actors stay anchored to the scene, only the lens moves
+  auto clipFor = [](PoseName pn) -> const char* {
+    switch (pn) {
+      case PoseName::Stand: return "stand"; case PoseName::Look: return "look"; case PoseName::Raise: return "raise";
+      case PoseName::Bow: return "bow"; case PoseName::Kneel: return "kneel"; case PoseName::KO: return "defeat";
+      case PoseName::Victory: return "victory"; case PoseName::Block: return "block"; case PoseName::Crouch: return "crouch";
+      case PoseName::Cast: return "cast"; default: return "idle";
+    }
+  };
   auto place = [&](Fighter& f, float x, int face, PoseName pn, float a = 1, const Pose* custom = nullptr, float y = GROUND_Y) {
     f.pos = {x, y}; f.facing = face; f.alphaMul = a;
-    f.setPoseOverride(custom ? custom : &namedPose(pn));
+    f.setPoseOverride(custom ? custom : &namedPose(pn), custom ? "walk" : clipFor(pn));
     f.update(0, {}, sPartner_, audio_, hits_, spawns_, -5000, 5000);
     f.drawShadow(rt); f.draw(rt, gfx_.glow, time_, tint);
   };
@@ -267,7 +277,7 @@ void Game::drawScene(const Line& l, float t) {
     ridge.setPoint(0, vWorld + V2{-900, 40}); ridge.setPoint(1, vWorld + V2{-300, 0}); ridge.setPoint(2, vWorld + V2{400, 0}); ridge.setPoint(3, vWorld + V2{1000, 60});
     ridge.setFillColor(shade(stageInfo(storyStage_.id).hillNear, .8f)); rt.draw(ridge);
     sVillain_.pos = vWorld; sVillain_.facing = -1; sVillain_.alphaMul = std::min(1.f, t * .6f);
-    sVillain_.setPoseOverride(&namedPose(PoseName::Stand));
+    sVillain_.setPoseOverride(&namedPose(PoseName::Stand), "stand");
     sVillain_.update(0, {}, sPartner_, audio_, hits_, spawns_, -99999, 99999);
     sVillain_.draw(rt, gfx_.glow, time_, mul(tint, sf::Color(150, 150, 170)));
     for (int i = 0; i < 4; i++) {

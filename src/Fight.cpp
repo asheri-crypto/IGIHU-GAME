@@ -23,7 +23,6 @@ void Game::startFight() {
   p2_ = Fighter(&data_.villains[L.villain], 1500, -1, 1);
   const float mul[] = {.7f, 1.f, 1.25f};
   p2_.dmgMul = mul[settings_.difficulty];
-  dress(p1_); dress(p2_);
   for (Power p : p2_.def->powers) if (p == Power::Armor) p2_.armorMax = 35.f + level_ * 2.5f;
   float fr = L.hazard == Hazard::IceFloor ? .22f : 1.f;
   p1_.friction = p2_.friction = fr;
@@ -239,7 +238,6 @@ void Game::firePower(Fighter& c, Fighter& t, Power p) {
     case Power::Clone: {
       Clone cl;
       cl.f = Fighter(c.def, clampf(t.pos.x - t.facing * 170.f, stage_.left + 80, stage_.right - 80), t.facing, c.index);
-      dress(cl.f);
       cl.f.isClone = true; cl.f.dmgMul = c.dmgMul * .6f; cl.f.alphaMul = .9f;
       clones_.push_back(cl);
       audio_.play(Sfx::Teleport, .9f, 1.2f);
