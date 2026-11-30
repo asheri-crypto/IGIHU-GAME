@@ -48,9 +48,9 @@ void Game::setupSlide() {
 void Game::updateStory(float dt) {
   if (lines_.empty()) return;
   const Line& l = lines_[slideIdx_];
-  slideT_ += dt; slideFade_ = std::max(0.f, slideFade_ - dt * 2.f); cutFlash_ = std::max(0.f, cutFlash_ - dt);
+  slideT_ += dt; slideFade_ = std::max(0.f, slideFade_ - dt * .9f); cutFlash_ = std::max(0.f, cutFlash_ - dt);
   storyStage_.update(dt);
-  const float speeds[] = {28.f, 48.f, 90.f};
+  const float speeds[] = {16.f, 26.f, 45.f};   // characters per second
   size_t total = l.text.size();
   float before = typed_;
   typed_ = std::min(float(total), typed_ + dt * speeds[settings_.textSpeed]);
@@ -60,8 +60,8 @@ void Game::updateStory(float dt) {
   for (Fighter* f : {&sHero_, &sPartner_, &sVillain_}) f->update(dt, none, sPartner_, audio_, hits_, spawns_, -5000, 5000);
   for (auto& f : sShadows_) f.update(dt, none, sHero_, audio_, hits_, spawns_, -5000, 5000);
 
-  float readTime = float(total) / speeds[settings_.textSpeed] + 3.2f;
-  bool autoNext = (!test_.empty() && slideT_ > 2.4f) || (l.speaker.empty() && slideT_ > readTime);
+  float readTime = float(total) / speeds[settings_.textSpeed] + 6.f;   // time to read, then breathe
+  bool autoNext = (!test_.empty() && slideT_ > 4.f) || (l.speaker.empty() && slideT_ > readTime);
   if (autoNext) typed_ = float(total);
   if (back()) { audio_.stopVoice(); auto d = storyDone_; storyMixed_ = false; d(); return; }
   if (confirm() || click_ || autoNext) {
@@ -145,15 +145,15 @@ void Game::drawScene(const Line& l, float t) {
   const LevelDef& lv = data_.levels[level_];
   sf::Color tint = storyMixed_ ? sf::Color(235, 235, 245) : lv.tint;
   // --- camera per shot
-  float camX = 1200 + (slideIdx_ % 2 ? -1 : 1) * (t * 14.f - 60);
+  float camX = 1200 + (slideIdx_ % 2 ? -1 : 1) * (t * 8.f - 60);
   float zoom = 1.08f + t * .012f;
-  float walkX = 600 + t * 115.f;   // travelling heroes
+  float walkX = 620 + t * 62.f;    // travelling heroes (slow, steady walk)
   if (sc == "villain") zoom = 1.18f + t * .015f;
   if (sc == "face" || sc == "heroes") zoom = 1.2f + t * .01f;
   if (sc == "walk" || sc == "river" || sc == "bridge") { camX = walkX + 160; zoom = 1.12f; }
-  if (sc == "boat") { camX = 900 + t * 80.f; zoom = 1.05f; }
+  if (sc == "boat") { camX = 900 + t * 45.f; zoom = 1.05f; }
   if (sc == "camp") { camX = 1200; zoom = 1.3f + t * .01f; }
-  if (sc == "reveal") { camX = 1200 + t * 25.f; zoom = 1.05f + t * .025f; }
+  if (sc == "reveal") { camX = 1200 + t * 12.f; zoom = 1.05f + std::min(t, 12.f) * .015f; }
   if (sc == "approach") { camX = 1250; zoom = 1.15f + t * .015f; }
   // ---- film camera: every few seconds the shot cuts to a new angle (wide, close-up, over-the-shoulder...)
   const float baseCamX = camX;
@@ -169,7 +169,7 @@ void Game::drawScene(const Line& l, float t) {
     else if (sc == "aftermath") x = villainTalks ? baseCamX + 140 : baseCamX - 120;
     else if (sc == "triumph") x = baseCamX - 80;
     else if (sc == "walk" || sc == "river" || sc == "bridge") x = walkX;
-    else if (sc == "boat") x = 900 + t * 80.f + 50;
+    else if (sc == "boat") x = 900 + t * 45.f + 50;
     else if (sc == "camp") x = partnerTalks ? 1290 : 1110;
     else if (sc == "approach") x = villainTalks ? baseCamX + 80 : baseCamX - 170;
     float h = (sp ? sp->build.s : 1.3f) * 150.f;
@@ -186,26 +186,25 @@ void Game::drawScene(const Line& l, float t) {
   else if (sc == "aftermath") plan = {Med, Close, Wide};
   else if (sc == "triumph") plan = {Low, High};
   else if (sc == "landscape" || sc == "legend") plan = {Wide, High};
-  // direct conversations: open on a close-up of whoever is speaking (shot / reverse-shot)
+  // One continuous camera per line: the angle is chosen once for the whole line and only drifts
+  // slowly. Conversations frame whoever is speaking; the next line may answer from another angle.
   bool talking = !l.speaker.empty() && (sc == "face" || sc == "heroes" || sc == "camp" || sc == "approach" ||
                                          sc == "villain" || sc == "aftermath" || sc == "triumph");
-  if (talking) plan = {Close, Over, Close, Low};
-  const float shotLen = talking ? 2.6f : 3.2f;
+  if (talking) plan = {Close, Over, Close};
   if (sc == "reveal") plan = {Med};
-  int shot = int(t / shotLen) % int(plan.size());
-  float st = std::fmod(t, shotLen) / shotLen;   // progress inside the shot, for a slow push-in
+  int shot = int(slideIdx_) % int(plan.size());
+  float st = clampf(t / 14.f, 0, 1);   // very slow push-in across the whole line
   float camY = GROUND_Y - (480.f - 360.f) / zoom;
   V2 tgt = who();
   switch (plan[shot]) {
     case Med: break;
-    case Wide: zoom = .82f + st * .04f; camY = GROUND_Y - (530.f - 360.f) / zoom; break;
-    case Close: zoom = 2.5f + st * .15f; camX = tgt.x + (tgt.x < baseCamX ? 40.f : -40.f); camY = tgt.y + 20; break;
-    case Over: zoom = 1.75f + st * .08f; camX = lerp(tgt.x, baseCamX, .45f); camY = tgt.y + 70; break;
-    case Low: zoom = 1.45f + st * .05f; camX = tgt.x; camY = GROUND_Y - (690.f - 360.f) / zoom; break;
-    case High: zoom = .72f; camY = GROUND_Y - (600.f - 360.f) / zoom - (1 - st) * 160.f; break;   // crane down from above
+    case Wide: zoom = .82f + st * .05f; camY = GROUND_Y - (530.f - 360.f) / zoom; break;
+    case Close: zoom = 2.2f + st * .12f; camX = tgt.x + (tgt.x < baseCamX ? 40.f : -40.f); camY = tgt.y + 22; break;
+    case Over: zoom = 1.6f + st * .08f; camX = lerp(tgt.x, baseCamX, .45f); camY = tgt.y + 70; break;
+    case Low: zoom = 1.4f + st * .05f; camX = tgt.x; camY = GROUND_Y - (690.f - 360.f) / zoom; break;
+    case High: zoom = .74f; camY = GROUND_Y - (600.f - 360.f) / zoom - (1 - st) * 90.f; break;
   }
   zoom *= 1.f + st * .02f;
-  if (shot != storyShot_) { storyShot_ = shot; cutFlash_ = .14f; }
   drawBack(storyStage_, camX, zoom, camY);
   rt.setView(sf::View(V2{camX, camY}, V2{W / zoom, H / zoom}));
   storyStage_.drawGround(rt, gfx_);
@@ -249,13 +248,13 @@ void Game::drawScene(const Line& l, float t) {
       p = Particle{sVillain_.j.chest + V2{rnd(-40, 40), rnd(-30, 30)}, {rnd(-20, 40), rnd(-80, -20)}, 2, 2, rnd(10, 20), 0, 0, 0, sf::Color(220, 220, 240, 110), 3};
     }
   } else if (sc == "triumph") { place(sPartner_, camX + 80, -1, PoseName::Victory); place(sHero_, camX - 80, 1, PoseName::Victory); }
-  else if (sc == "walk") walkers(walkX, t * 7.5f);
+  else if (sc == "walk") walkers(walkX, t * 4.2f);
   else if (sc == "river" || sc == "bridge") {
     drawRiver(rt, 900, 1900, sc == "bridge", camX);
-    walkers(walkX, t * 7.5f);
+    walkers(walkX, t * 4.2f);
   } else if (sc == "boat") {
     drawRiver(rt, camX - 1400, camX + 1400, false, camX);
-    float bx = 900 + t * 80.f, bob = std::sin(t * 2.f) * 3.f;
+    float bx = 900 + t * 45.f, bob = std::sin(t * 2.f) * 3.f;
     place(sPartner_, bx - 60, 1, PoseName::Stand, 1, nullptr, GROUND_Y - 14 + bob);
     place(sHero_, bx + 50, 1, PoseName::Look, 1, nullptr, GROUND_Y - 16 + bob);
     drawBoat(rt, {bx, GROUND_Y}, t);
@@ -287,9 +286,9 @@ void Game::drawScene(const Line& l, float t) {
     }
     rt.setView(sf::View(V2{lensX_, camY}, V2{W / zoom, H / zoom}));
   } else if (sc == "approach") {
-    float hx = std::min(camX - 170, camX - 520 + t * 140.f);
+    float hx = std::min(camX - 170, camX - 520 + t * 75.f);
     bool walking = hx < camX - 170;
-    if (walking) walkers(hx, t * 7.5f);
+    if (walking) walkers(hx, t * 4.2f);
     else { place(sPartner_, hx - 95, 1, PoseName::Stand); place(sHero_, hx, 1, PoseName::Idle); }
     place(sVillain_, camX + 230, -1, PoseName::Idle);
   }
@@ -361,6 +360,10 @@ void Game::beginLevel(int level) {
   const LevelDef& L = data_.levels[level];
   std::vector<Line> lines;
   if (A.levels.front() == level) lines.insert(lines.end(), A.intro.begin(), A.intro.end());
+  // chapter title card, the briefing (who needs help and why), then the mission itself
+  if (!L.chapter.empty()) lines.push_back({"", L.chapter + ".", "", "landscape", L.chapter});
+  lines.insert(lines.end(), L.brief.begin(), L.brief.end());
+  lines.push_back({"", "MISSION (Ubutumwa): " + L.missionGoal, "", "heroes", ""});
   lines.insert(lines.end(), L.journey.begin(), L.journey.end());
   lines.insert(lines.end(), L.before.begin(), L.before.end());
   storyMixed_ = false; storyStageId_ = A.stage; storyWeather_ = L.weather;

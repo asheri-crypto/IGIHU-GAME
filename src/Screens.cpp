@@ -363,6 +363,7 @@ void Game::drawMap() {
   panel(pr, .9f);
   text("ACT " + std::to_string(actOf(mapSel_) + 1) + "  -  " + A.name, gfx_.ui, 14, {840, 48}, sf::Color(255, 210, 150), 0, 0, sf::Color::Black, 2);
   text("LEVEL " + std::to_string(mapSel_ + 1), gfx_.title, 16, {1230, 46}, sf::Color(200, 190, 180), 1.f);
+  if (!L.chapter.empty()) text(L.chapter, gfx_.italic, 13, {840, 64}, sf::Color(220, 210, 190));
   portraitAt(V.portrait, sf::FloatRect({840, 76}, {170, 220}), 1.f, false, V.rim);
   text(V.name, gfx_.title, 18, {1025, 84}, sf::Color::White, 0, 1.5f);
   text("(" + V.kin + ")", gfx_.italic, 15, {1025, 110}, alpha(V.rim, .95f));
@@ -382,6 +383,7 @@ void Game::drawMap() {
   y += 6;
   text("ARENA  (Ikibuga)", gfx_.ui, 13, {840, y}, sf::Color(255, 210, 150), 0, 0, sf::Color::Black, 2); y += 22;
   text(hazardName(L.hazard), gfx_.ui, 15, {852, y}, sf::Color::White); y += 30;
+  textWrapped("MISSION: " + L.missionGoal, gfx_.ui, 15, {840, y}, 390, sf::Color(255, 220, 160), 19); y += 44;
   bool cleared = mapSel_ < settings_.unlocked - 1;
   text(cleared ? "DEFEATED (Yatsinzwe)" : "NOT YET DEFEATED", gfx_.title, 15, {840, y}, cleared ? sf::Color(255, 200, 110) : sf::Color(230, 90, 90)); y += 30;
   if (cleared && !V.tip.empty()) { textWrapped("Tip: " + V.tip, gfx_.italic, 14, {840, y}, 390, sf::Color(210, 205, 195), 19); }

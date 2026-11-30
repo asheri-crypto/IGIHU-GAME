@@ -59,7 +59,10 @@ struct LevelDef {
   Hazard hazard = Hazard::None;
   sf::Color tint{255, 255, 255};
   float ambient = 1.f;
-  std::vector<Line> journey, before, after;
+  std::vector<Line> brief, journey, before, after;
+  std::string chapter;
+  std::string missionType = "defeat", missionGoal;   // defeat, interrupt, block, health, time, projectile, breakShield, noProjectile, combo
+  int missionValue = 0;
 };
 
 struct ActDef {

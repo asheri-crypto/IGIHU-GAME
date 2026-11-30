@@ -127,6 +127,7 @@ class Fighter {
   std::string overrideClip_;
   St lastState_ = St::Idle; MoveId lastMove_ = MoveId::Jab;
   float landT_ = 0; bool wasAirborne_ = false;
+  V2 prevTip_{0, 0}, prevMid_{0, 0}; bool havePrev_ = false;
 
   Pose pose_, from_;
   float walkPhase_ = 0;

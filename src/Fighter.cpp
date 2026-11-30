@@ -273,7 +273,7 @@ bool Fighter::receiveHit(const Move& m, float dmg, int attackerFacing, V2 at, Au
 }
 
 bool Fighter::hitTest(V2 p, float r) const {
-  const float s = def->build.s * def->build.thick;
+  const float s = def->build.s * def->build.thick * 1.12f;
   struct C { V2 a, b; float r; };
   const C caps[] = {{j.hip, j.chest, 15 * s}, {j.neck, j.head, 14 * def->build.s}, {j.hip, j.knF, 10 * s},
                     {j.knF, j.ftF, 8 * s}, {j.hip, j.knB, 10 * s}, {j.knB, j.ftB, 8 * s}, {j.sh, j.elF, 8 * s}};
@@ -315,6 +315,7 @@ void Fighter::update(float dt, const Intent& in, Fighter& foe, Audio& audio, std
   }
 
   auto faceFoe = [&] { if (std::abs(foe.pos.x - pos.x) > 4) facing = foe.pos.x > pos.x ? 1 : -1; };
+  const float sideBefore = foe.pos.x >= pos.x ? 1.f : -1.f;
 
   // ---------------------------------------------------------- input
   if (idleLike() && grounded) {
@@ -385,7 +386,8 @@ void Fighter::update(float dt, const Intent& in, Fighter& foe, Audio& audio, std
           if (curMove == MoveId::Special) proj.push_back({j.haF + V2{facing * 30.f, 0}, float(facing), index});
         }
         target = lerpPose(m.windup, m.strike, easeOut((t - su) / (ac * .45f)));
-        if (m.lunge > 0 && (grounded || curMove == MoveId::FlyKick)) vel.x = facing * m.lunge * (curMove == MoveId::Charge ? 1.f : 1 - (t - su) / ac);
+        if (moveHit) vel.x *= .2f;   // impact: the blow stops on the body instead of sliding through
+        else if (m.lunge > 0 && (grounded || curMove == MoveId::FlyKick)) vel.x = facing * m.lunge * (curMove == MoveId::Charge ? 1.f : 1 - (t - su) / ac);
         if (curMove == MoveId::FlyKick) vel.y = std::max(vel.y, 520.f);
       } else {
         float r = (t - su - ac) / rc;
@@ -467,6 +469,12 @@ void Fighter::update(float dt, const Intent& in, Fighter& foe, Audio& audio, std
       pos.x -= push; foe.pos.x += push;
       pos.x = clampf(pos.x, stageL + 30, stageR - 30); foe.pos.x = clampf(foe.pos.x, stageL + 30, stageR - 30);
     }
+    // fighters on the ground never pass through each other
+    float sideNow = foe.pos.x >= pos.x ? 1.f : -1.f;
+    if (sideNow != sideBefore && grounded && foe.grounded && std::abs(foe.pos.y - pos.y) < 120) {
+      pos.x = clampf(foe.pos.x - sideBefore * minD, stageL + 30, stageR - 30);
+      vel.x = 0;
+    }
   }
 
   // ---------------------------------------------------------- animation
@@ -486,11 +494,21 @@ void Fighter::update(float dt, const Intent& in, Fighter& foe, Audio& audio, std
       V2 base = m.limb == Limb::Weapon ? lerp(j.haF, tip, .45f) : (m.limb == Limb::FootF ? j.knF : j.elF);
       trail_.push_front({base, tip}); if (trail_.size() > 10) trail_.pop_back();
     }
-    if (!moveHit && stateT >= su && stateT < su + ac && foe.invuln <= 0 && foe.state != St::KO) {
+    // Continuous (swept) hit test: the weapon segment now and the path its tip travelled since the
+    // last frame are both sampled, so fast swings cannot skip over the target between frames.
+    V2 mid = m.limb == Limb::Weapon ? lerp(j.haF, tip, .45f) : (m.limb == Limb::FootF ? j.knF : j.elF);
+    bool window = stateT >= su - .03f && stateT < su + ac + .04f;
+    if (!window) havePrev_ = false;
+    if (!moveHit && window && foe.invuln <= 0 && foe.state != St::KO) {
       bool hitIt = false; V2 at = tip;
-      for (int k = 0; k <= 3 && !hitIt; k++) {
-        V2 p = m.limb == Limb::Weapon ? lerp(j.haF, tip, .4f + .2f * k) : tip;
-        if (foe.hitTest(p, m.radius * def->build.s * .7f)) { hitIt = true; at = p; }
+      const float r = m.radius * def->build.s * .85f;
+      V2 pTip = havePrev_ ? prevTip_ : tip, pMid = havePrev_ ? prevMid_ : mid;
+      for (int k = 0; k <= 6 && !hitIt; k++) {
+        float u = k / 6.f;
+        V2 a = m.limb == Limb::Weapon || m.limb == Limb::Body ? lerp(j.haF, tip, .3f + .7f * u) : lerp(mid, tip, u);   // along the weapon/limb now
+        V2 b = lerp(pTip, tip, u);                                                                                    // along the swept tip path
+        V2 c = lerp(pMid, mid, u);
+        for (V2 p : {a, b, c}) if (!hitIt && foe.hitTest(p, r)) { hitIt = true; at = p; }
       }
       if (hitIt) {
         moveHit = true; moveConnected = true;
@@ -515,7 +533,8 @@ void Fighter::update(float dt, const Intent& in, Fighter& foe, Audio& audio, std
         }
       }
     }
-  } else if (!trail_.empty()) trail_.pop_back();
+    prevTip_ = tip; prevMid_ = mid; havePrev_ = true;
+  } else { if (!trail_.empty()) trail_.pop_back(); havePrev_ = false; }
   if (state == St::Attack && stateT > (move(curMove).startup + move(curMove).active) / aspd + .08f && !trail_.empty()) trail_.pop_back();
 
   bool wantGhost = state == St::Dash || state == St::Teleport ||

@@ -29,6 +29,7 @@ void Game::startFight() {
   ai_ = AIBrain{}; ai1_ = AIBrain{};
   wins1_ = wins2_ = 0; round_ = 1; won_ = false; rageAnnounced_ = halfAnnounced_ = false;
   matchTime_ = 0; bestCombo_ = 0;
+  mInterrupts_ = mBlocks_ = mShieldBreaks_ = mProjHits_ = mBestCombo_ = 0; mUsedProjectile_ = false; missionDone_ = false;
   audio_.playMusic(level_ == 19 ? Track::Final : battleTrack(act), 1.5f);
   audio_.setAmbience(true, L.weather == "rain");
   setMode(Mode::Fight); fade_ = 1; paused_ = false;
@@ -254,6 +255,36 @@ void Game::firePower(Fighter& c, Fighter& t, Power p) {
   }
 }
 
+// ================================================================== missions
+bool Game::missionPassed() const {
+  const LevelDef& L = data_.levels[level_];
+  const std::string& t = L.missionType; int v = L.missionValue;
+  if (t == "interrupt") return mInterrupts_ >= v;
+  if (t == "block") return mBlocks_ >= v;
+  if (t == "breakShield") return mShieldBreaks_ >= v;
+  if (t == "projectile") return mProjHits_ >= v;
+  if (t == "combo") return mBestCombo_ >= v;
+  if (t == "noProjectile") return !mUsedProjectile_;
+  if (t == "health") return p1_.hp >= p1_.maxHp * v / 100.f;
+  if (t == "time") return matchTime_ <= float(v);
+  return true;
+}
+
+std::string Game::missionProgress() const {
+  const LevelDef& L = data_.levels[level_];
+  const std::string& t = L.missionType; int v = L.missionValue;
+  auto frac = [&](int a) { return std::to_string(std::min(a, v)) + " / " + std::to_string(v); };
+  if (t == "interrupt") return "Interrupts " + frac(mInterrupts_);
+  if (t == "block") return "Blocks " + frac(mBlocks_);
+  if (t == "breakShield") return "Shields broken " + frac(mShieldBreaks_);
+  if (t == "projectile") return "Projectile hits " + frac(mProjHits_);
+  if (t == "combo") return "Best combo " + frac(mBestCombo_);
+  if (t == "noProjectile") return mUsedProjectile_ ? "Projectile used - failed" : "No projectile used";
+  if (t == "health") return "Keep " + std::to_string(v) + "% health  (now " + std::to_string(int(p1_.hp / p1_.maxHp * 100)) + "%)";
+  if (t == "time") return "Time " + std::to_string(int(matchTime_)) + "s / " + std::to_string(v) + "s";
+  return "Defeat the villain";
+}
+
 // ================================================================== hits
 void Game::onHit(const HitEvent& h) {
   Fighter& atk = h.attacker == 0 ? p1_ : p2_;
@@ -265,6 +296,7 @@ void Game::onHit(const HitEvent& h) {
     return;
   }
   if (h.blocked) {
+    if (h.attacker == 1) mBlocks_++;
     fx_.sparks(h.pos, dir, sf::Color(255, 240, 200), 10, .7f);
     hitstop_ = .04f; shake_ = std::max(shake_, 4.f);
     return;
@@ -277,7 +309,8 @@ void Game::onHit(const HitEvent& h) {
   aberr_ = std::max(aberr_, h.heavy ? .018f : .008f);
   if (h.heavy) flash_ = std::max(flash_, .12f);
   if (atk.comboCount >= 2) { comboShow_ = atk.comboCount; comboShowT_ = 1.4f; }
-  if (h.attacker == 0) bestCombo_ = std::max(bestCombo_, atk.comboCount);
+  if (h.attacker == 0) { bestCombo_ = std::max(bestCombo_, atk.comboCount); mBestCombo_ = std::max(mBestCombo_, atk.comboCount); }
+  if (h.attacker == 0 && h.special) mProjHits_++;
 }
 
 // ================================================================== hazards, projectiles, zones
@@ -470,6 +503,8 @@ void Game::updateFight(float realDt) {
     timer_ -= dt; matchTime_ += dt;
     updateHazards(dt);
   }
+  if (p1_.state == St::Attack && p1_.curMove == MoveId::Ultimate) mUsedProjectile_ = true;
+  const float armorBefore = p2_.armor;
   if (dt > 0) {
     hits_.clear(); spawns_.clear();
     float d1 = dt * (p1_.slowT > 0 ? .55f : 1.f), d2 = dt * (p2_.slowT > 0 ? .45f : 1.f);
@@ -480,7 +515,7 @@ void Game::updateFight(float realDt) {
       if (p2_.state != St::Cast && p2_.stateT < .05f && cast_.fireAt > 0) {}
       if (p2_.state == St::Cast && p2_.stateT >= cast_.fireAt) { firePower(p2_, p1_, cast_.power); cast_.active = false; }
       else if (p2_.state != St::Cast) {
-        cast_.active = false;
+        cast_.active = false; mInterrupts_++;
         banner_ = "INTERRUPTED"; bannerSub_ = "Byahagaritswe"; bannerT_ = 1.f; castLabelT_ = 0;
       }
     }
@@ -497,6 +532,7 @@ void Game::updateFight(float realDt) {
     for (auto& h : hits_) onHit(h);
     for (auto& s : spawns_) {
       Fighter& o = s.owner == 0 ? p1_ : p2_;
+      if (s.owner == 0) mUsedProjectile_ = true;
       ProjKind k = s.owner == 0 ? (hero_ == 0 ? ProjKind::HeroBlade : ProjKind::HeroSpear) : ProjKind::Shadow;
       spawnProjectile(k, s.pos, {s.dir * 820.f, 0}, s.owner, 15.f * o.def->power * o.dmgMul);
       audio_.play(Sfx::SpecialBlast, .8f, s.owner == 0 ? 1.1f : .8f);
@@ -505,6 +541,7 @@ void Game::updateFight(float realDt) {
     if (p1_.state == St::Idle || p1_.state == St::Walk || p1_.state == St::Block) p2_.comboCount = 0;
     applyStatusDamage(p1_, dt); applyStatusDamage(p2_, dt);
   }
+  if (armorBefore > 0 && p2_.armor <= 0) mShieldBreaks_++;
   updateProjectiles(dt);
   updateZones(dt);
   for (Fighter* f : {&p1_, &p2_})
@@ -548,6 +585,8 @@ void Game::updateFight(float realDt) {
         phase_ = (wins1_ >= 2 || wins2_ >= 2) ? Phase::MatchOver : Phase::RoundOver; phaseT_ = 0; timeScale_ = 1;
         if (phase_ == Phase::MatchOver) {
           won_ = wins1_ >= 2;
+          missionDone_ = won_ && missionPassed();
+          if (won_ && !missionDone_) won_ = false;   // the fight was won, but the mission was not
           if (!won_) { losses_++; blessing_ = std::min(3, blessing_ + 1); }
           audio_.playMusic(Track::None, 1.f);
           audio_.play(won_ ? Sfx::Victory : Sfx::Defeat, 1.f);
@@ -751,6 +790,11 @@ void Game::drawHUD() {
   text(std::to_string(std::max(0, int(std::ceil(timer_)))), gfx_.title, 26, {W / 2, 33}, sf::Color::White, .5f);
   const LevelDef& L = data_.levels[level_];
   text(L.place, gfx_.ui, 12, {W / 2, 88}, sf::Color(230, 220, 200, 200), .5f, 1, sf::Color::Black, 2);
+  {
+    bool ok = missionPassed();
+    std::string mtxt = "MISSION: " + missionProgress();
+    text(mtxt, gfx_.ui, 15, {W / 2, 106}, ok ? sf::Color(170, 255, 170) : sf::Color(255, 215, 150), .5f, 1.2f, sf::Color::Black, 1);
+  }
 
   if (comboShowT_ > 0 && comboShow_ >= 2) {
     float a = std::min(1.f, comboShowT_ * 2), sc = 1 + .3f * std::max(0.f, comboShowT_ - 1.1f) * 3;
@@ -792,15 +836,17 @@ void Game::drawResult() {
   dimAll(sf::Color(0, 0, 0, std::uint8_t(160 * a)));
   const FighterDef& V = *p2_.def;
   if (won_) {
-    text("VICTORY", gfx_.title, 86, {W / 2, 140}, alpha(sf::Color(255, 210, 120), a), .5f, 3, sf::Color::Black, 8);
-    text("(Intsinzi)", gfx_.italic, 26, {W / 2, 245}, alpha(sf::Color::White, a), .5f);
+    text("MISSION COMPLETE", gfx_.title, 72, {W / 2, 140}, alpha(sf::Color(255, 210, 120), a), .5f, 3, sf::Color::Black, 4);
+    text("(Ubutumwa burangiye)  -  " + data_.levels[level_].missionGoal, gfx_.italic, 20, {W / 2, 245}, alpha(sf::Color::White, a), .5f);
     char buf[160];
     std::snprintf(buf, sizeof buf, "%s defeated      Time %d:%02d      Best combo %d hits", V.name.c_str(), int(matchTime_) / 60, int(matchTime_) % 60, bestCombo_);
     text(buf, gfx_.ui, 20, {W / 2, 320}, alpha(sf::Color(230, 230, 230), a), .5f);
     if (modeT_ > 1) text("ENTER  continue  (Komeza)", gfx_.ui, 20, {W / 2, 470}, alpha(sf::Color::White, .5f + .5f * std::sin(time_ * 4)), .5f);
   } else {
-    text("DEFEATED", gfx_.title, 80, {W / 2, 70}, alpha(sf::Color(220, 70, 70), a), .5f, 3, sf::Color::Black, 8);
-    text("(Watsinzwe)", gfx_.italic, 24, {W / 2, 168}, alpha(sf::Color::White, a), .5f);
+    bool wonFight = wins1_ >= 2;
+    text(wonFight ? "MISSION FAILED" : "DEFEATED", gfx_.title, wonFight ? 70.f : 80.f, {W / 2, 70}, alpha(sf::Color(220, 70, 70), a), .5f, 3, sf::Color::Black, 4);
+    text(wonFight ? "(Ubutumwa ntibwagezweho) - you won the fight, but: " + data_.levels[level_].missionGoal : std::string("(Watsinzwe)"),
+         gfx_.italic, wonFight ? 19.f : 24.f, {W / 2, 168}, alpha(sf::Color::White, a), .5f);
     sf::FloatRect pr({W / 2 - 330, 215}, {660, 230});
     panel(pr, .9f * a, V.rim);
     portraitAt(V.portrait, sf::FloatRect({pr.position.x + 20, pr.position.y + 20}, {145, 190}), a, false, V.rim);

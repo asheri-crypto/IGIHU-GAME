@@ -115,7 +115,10 @@ bool GameData::load(const std::string& path, std::string& err) {
         lv.hazard = lookup(kHazard, l["hazard"].str("none"), Hazard::None);
         lv.tint = color(l["tint"], sf::Color::White);
         lv.ambient = l["ambient"].f(1);
-        lv.journey = lines(l["journey"]); lv.before = lines(l["before"]); lv.after = lines(l["after"]);
+        lv.journey = lines(l["journey"]); lv.before = lines(l["before"]); lv.brief = lines(l["brief"]);
+        lv.chapter = l["chapter"].str();
+        lv.missionType = l["mission"]["type"].str("defeat"); lv.missionValue = l["mission"]["value"].i(0);
+        lv.missionGoal = l["mission"]["goal"].str("Defeat the villain."); lv.after = lines(l["after"]);
         act.levels.push_back(int(levels.size()));
         levels.push_back(lv);
       }

@@ -203,6 +203,11 @@ class Game {
   int blessing_ = 0;       // extra health after repeated losses on the same level
   int lastLevelTried_ = -1;
   std::string castLabel_; float castLabelT_ = 0;
+  // mission tracking
+  int mInterrupts_ = 0, mBlocks_ = 0, mShieldBreaks_ = 0, mProjHits_ = 0, mBestCombo_ = 0;
+  bool mUsedProjectile_ = false, missionDone_ = false;
+  bool missionPassed() const;
+  std::string missionProgress() const;
   std::vector<Light> lights_;
   std::vector<sf::Text> textQueue_;   // text is drawn last, straight to the window, so it stays razor sharp
   float ambient_ = 1; sf::Color ambientCol_ = sf::Color::White;
