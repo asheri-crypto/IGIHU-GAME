@@ -894,6 +894,75 @@ void Fighter::buildMesh(Mesh& m, const Joints& J) const {
   if (L.pauldrons) m.ellipse(J.sh - V2{0, 2.f * s}, V2{11.f * t, 0}, V2{0, 7.f * t}, L.metal, 14);
 }
 
+// ---------------------------------------------------------------- painted characters
+// The poster artwork is drawn as-is; the invisible skeleton still runs the combat. Its pose is
+// translated into a transform: shear for leaning (feet stay planted), squash and stretch for
+// crouching, jumping and breathing, bob for walking, and rotation for falling.
+sf::Transform Fighter::paintedTransform(const Joints& J, float& outScale) const {
+  auto ts = sprite->getSize();
+  float full = spriteFaded ? ts.y / .86f : float(ts.y);            // faded sprites lost their feet
+  float k = 236.f * def->build.s / 1.3f / full;
+  outScale = k;
+  const Pose& p = pose_;
+  float stride = std::abs(p.lFu - p.lBu);                           // walking makes the legs spread
+  float crouch = clampf((p.lFl - 35.f) / 110.f, 0, 1);
+  float breathe = std::sin(time * 3.f + index) * .012f;
+  float lean = clampf((p.torso - 8.f) / 60.f, -.6f, .7f);           // forward lean from the torso angle
+  if (state == St::Hitstun || state == St::Blockstun) lean -= .25f * (1 - clampf(stateT / .3f, 0, 1));
+  if (state == St::Attack) lean += .12f;
+  float sy = (1 + breathe) * (1 - crouch * .28f), sx = 1 - breathe * .5f + crouch * .08f;
+  if (!grounded && state == St::Jump) { sy *= 1.06f; sx *= .95f; }
+  if (state == St::Attack) { const Move& m = move(curMove); if (stateT > m.startup / def->attackSpeed) sx *= 1.07f; }
+  float bob = -std::min(stride, 60.f) * .09f;
+  // pivot point on the ground between the feet
+  V2 foot{pos.x, J.hip.y + (def->build.thigh + def->build.shin) * def->build.s * .97f};
+  if (grounded) foot.y = std::min(foot.y, pos.y);
+  float lift = spriteFaded ? (full - ts.y) * k : 0.f;               // faded legs hang into the fog
+  float rot = 0;
+  if (std::abs(p.rot) > 30.f) { rot = p.rot * float(facing); lean = 0; }   // knocked down / KO
+  sf::Transform tr;
+  tr.translate(foot + V2{0, bob - lift * (1 - std::abs(rot) / 95.f)});
+  tr.rotate(sf::degrees(rot));
+  if (std::abs(rot) > 30.f) tr.translate({0, -ts.y * k * .18f});
+  sf::Transform shear(1, -lean * .35f * float(facing), 0, 0, 1, 0, 0, 0, 1);  // lean: top moves, feet stay
+  tr.combine(shear);
+  tr.scale({sx * k * float(facing), sy * k});
+  tr.translate({-spriteFootX, -float(ts.y)});
+  return tr;
+}
+
+void Fighter::drawPainted(sf::RenderTarget& rt, const sf::Texture& glow, float t, sf::Color tint) const {
+  float k = 1;
+  sf::Transform tr = paintedTransform(j, k);
+  sf::Sprite sp(*sprite);
+  auto draw = [&](sf::Color c, sf::BlendMode bm, V2 off, const sf::Transform& base) {
+    sp.setColor(c);
+    sf::Transform t2; t2.translate(off); t2.combine(base);
+    sf::RenderStates rs(t2); rs.blendMode = bm;
+    rt.draw(sp, rs);
+  };
+  (void)glow;
+  std::uint8_t a = std::uint8_t(255 * alphaMul);
+  // afterimages
+  float gi = 0;
+  for (const Joints& g : ghosts_) {
+    gi += 1;
+    draw(alpha(def->rim, .25f / gi * alphaMul), sf::BlendAdd, g.hip - j.hip, tr);
+  }
+  // rim light: offset copies behind the painting
+  sf::Color rim = isClone ? sf::Color(170, 120, 255) : def->rim;
+  draw(alpha(rim, .35f * alphaMul), sf::BlendAdd, {-2.5f * float(facing), -1.5f}, tr);
+  draw(alpha(rim, .2f * alphaMul), sf::BlendAdd, {2.f * float(facing), -2.f}, tr);
+  sf::Color body = mul(tint, sf::Color(255, 255, 255, a));
+  if (isClone) body = sf::Color(70, 50, 110, std::uint8_t(200 * alphaMul));
+  draw(body, sf::BlendAlpha, {0, 0}, tr);
+  if (flash > 0) draw(sf::Color(255, 245, 235, std::uint8_t(160 * flash / .12f)), sf::BlendAdd, {0, 0}, tr);
+  if (poisonT > 0) draw(sf::Color(60, 200, 80, 60), sf::BlendAdd, {0, 0}, tr);
+  if (burnT > 0) draw(sf::Color(255, 110, 30, std::uint8_t(50 + 30 * std::sin(t * 20))), sf::BlendAdd, {0, 0}, tr);
+  if (frozenT > 0) draw(sf::Color(120, 200, 255, 130), sf::BlendAdd, {0, 0}, tr);
+  else if (slowT > 0) draw(sf::Color(60, 110, 220, 60), sf::BlendAdd, {0, 0}, tr);
+}
+
 void Fighter::draw(sf::RenderTarget& rt, const sf::Texture& glow, float t, sf::Color tint) const {
   const float s = def->build.s;
   sf::Color rim = def->rim;
@@ -907,6 +976,7 @@ void Fighter::draw(sf::RenderTarget& rt, const sf::Texture& glow, float t, sf::C
          alpha(rageGlow > 0 ? sf::Color(255, 40, 30) : rim, (.08f + rageGlow * .3f + .03f * std::sin(t * 3)) * alphaMul));
   float gi = 0;
   for (const Joints& g : ghosts_) {
+    if (sprite) break;
     gi += 1;
     Mesh gm; gm.tint = tint; buildMesh(gm, g);
     gm.drawFlat(rt, alpha(slowT > 0 ? sf::Color(90, 140, 230) : rim, .22f / (gi * gi) * alphaMul), {0, 0});
@@ -920,6 +990,9 @@ void Fighter::draw(sf::RenderTarget& rt, const sf::Texture& glow, float t, sf::C
     }
     rt.draw(va, sf::BlendAdd);
   }
+  if (sprite) {
+    drawPainted(rt, glow, t, tint);
+  } else {
   Mesh m; m.tint = tint;
   buildMesh(m, j);
   if (alphaMul < 1) for (auto& v : m.v) v.color.a = std::uint8_t(v.color.a * alphaMul);
@@ -935,8 +1008,9 @@ void Fighter::draw(sf::RenderTarget& rt, const sf::Texture& glow, float t, sf::C
   if (burnT > 0) m.drawFlat(rt, sf::Color(255, 110, 30, std::uint8_t(50 + 30 * std::sin(t * 20))), {0, 0}, sf::BlendAdd);
   if (frozenT > 0) m.drawFlat(rt, sf::Color(120, 200, 255, 120), {0, 0}, sf::BlendAdd);
   else if (slowT > 0) m.drawFlat(rt, sf::Color(60, 110, 200, 35), {0, 0});
+  }
   const Look& L = def->look;
-  if (L.glow.a > 0 && state != St::KO) {
+  if (L.glow.a > 0 && state != St::KO && !sprite) {
     V2 up = dUp(j.headAng, facing), fw = forwardOf(up, facing);
     V2 eye = j.head + fw * def->build.headR * s * .6f + up * def->build.headR * s * .12f;
     glowAt(eye, V2{.25f, .14f} * s, alpha(L.glow, alphaMul));

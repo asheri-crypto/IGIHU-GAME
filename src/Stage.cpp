@@ -102,15 +102,10 @@ void Stage::drawTree(sf::RenderTarget& rt, const FractalTree& t, V2 at, float sc
   sf::Transform tr;
   tr.translate(at).rotate(sf::degrees(sway)).scale({scale, scale});
   sf::RenderStates rs(tr);
-  sf::VertexArray limbs = t.limbs;
-  for (size_t i = 0; i < limbs.getVertexCount(); i++) { auto& c = limbs[i].color; c = sf::Color(c.r * mulCol.r / 255, c.g * mulCol.g / 255, c.b * mulCol.b / 255, c.a); }
-  rt.draw(limbs, rs);
-  if (glow) { rs.blendMode = sf::BlendAdd; rt.draw(t.twigs, rs); }
-  else {
-    sf::VertexArray tw = t.twigs;
-    for (size_t i = 0; i < tw.getVertexCount(); i++) { auto& c = tw[i].color; c = sf::Color(c.r * mulCol.r / 255, c.g * mulCol.g / 255, c.b * mulCol.b / 255, c.a); }
-    rt.draw(tw, rs);
-  }
+  rt.draw(t.limbs, rs);
+  if (glow) rs.blendMode = sf::BlendAdd;
+  rt.draw(t.twigs, rs);
+  (void)mulCol;
 }
 
 // ---------------------------------------------------------------- particles
@@ -234,6 +229,11 @@ void Stage::init(StageId sid, const std::string& w) {
         : P{{50, 90, 140}, {150, 220, 255}, {20, 26, 40}, 26};
   for (int i = 0; i < 6; i++) {
     FractalTree t; t.build(95.f + i * 8.f, pal.ang + (i % 3 - 1) * 5.f, 1000u + unsigned(sid) * 31u + unsigned(i), pal.base, pal.tip, pal.bark);
+    trees_.push_back(std::move(t));
+  }
+  sf::Color dark = shade(info_->hillNear, .8f);
+  for (int i = 0; i < 3; i++) {   // indices 6..8: dark silhouettes
+    FractalTree t; t.build(100.f + i * 10.f, pal.ang, 2000u + unsigned(sid) * 17u + unsigned(i), dark, shade(dark, 1.3f), shade(dark, .7f));
     trees_.push_back(std::move(t));
   }
 }
@@ -442,7 +442,7 @@ void Stage::drawBack(sf::RenderTarget& rt, const Gfx& g, float camX, float zoom,
           float h = (130 + hash2(i, layer + 9) * 120) * L.zl * (0.6f + layer * .25f);
           if (layer == 1) tree(rt, p, h, L.zl * (.6f + layer * .25f), c, std::sin(time_ * .8f + i) * 3);
           else if (i % 4 == layer % 4 && layer == 3)   // glowing fractal trees, the magic of Nyungwe
-            drawTree(rt, trees_[size_t(i + layer) % trees_.size()], p, L.zl * (.9f + layer * .35f) * (.8f + hash2(i, 3) * .5f),
+            drawTree(rt, trees_[size_t(i + layer) % 6], p, L.zl * (.9f + layer * .35f) * (.8f + hash2(i, 3) * .5f),
                      std::sin(time_ * .7f + i) * 1.5f, sf::Color::White, true);
         }
         if (layer == 2) {  // canopy walkway
@@ -593,9 +593,10 @@ void Stage::drawBack(sf::RenderTarget& rt, const Gfx& g, float camX, float zoom,
       float x = i * 420.f - 300 + hash2(i, 77) * 200;
       V2 p = T.scr(x, 585 - hillY(2, x) * 20.f);
       if (p.x < -300 || p.x > W + 300) continue;
-      bool glow = id != StageId::Nyanza || i % 3 == 0;
-      drawTree(rt, trees_[size_t(i) % trees_.size()], p, T.zl * (.75f + hash2(i, 78) * .5f), std::sin(time_ * .6f + i) * 1.2f,
-               shade(info_->hillNear, .9f), glow);
+      bool glow = id == StageId::Kalisimbi || id == StageId::Kigali || i % 3 == 0;
+      if (i % 2 == 1 && !glow) continue;
+      drawTree(rt, trees_[glow ? size_t(i) % 6 : 6 + size_t(i) % 3], p, T.zl * (.45f + hash2(i, 78) * .3f), std::sin(time_ * .6f + i) * 1.2f,
+               sf::Color::White, glow);
     }
   }
   drawFog(rt, g, 600, 130, 22, .7f, .4f, camX, zoom);

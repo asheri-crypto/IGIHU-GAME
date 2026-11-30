@@ -105,6 +105,10 @@ class Fighter {
   float lastBlockPress = -10, parryWindow = 0;   // Keza's parry
   bool isClone = false;
   float time = 0;
+  // painted mode: the character's own artwork, animated as a "living painting"
+  const sf::Texture* sprite = nullptr;
+  float spriteFootX = 0;
+  bool spriteFaded = false;
   Joints j;
 
  private:
@@ -116,6 +120,8 @@ class Fighter {
   void buildWeapon(Mesh& m, const Joints& J, bool back) const;
   void buildTorso(Mesh& m, const Joints& J) const;
   float weaponLen() const;
+  void drawPainted(sf::RenderTarget& rt, const sf::Texture& glow, float t, sf::Color tint) const;
+  sf::Transform paintedTransform(const Joints& J, float& outScale) const;
 
   Pose pose_, from_;
   float walkPhase_ = 0;

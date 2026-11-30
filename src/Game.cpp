@@ -1,5 +1,6 @@
 // IGIHU - core: window, input, mode dispatch, UI helpers and the cinematic render pipeline.
 #include "Game.hpp"
+#include "Json.hpp"
 #include <cstdlib>
 #include <filesystem>
 #include <sstream>
@@ -107,6 +108,7 @@ Game::Game() {
   menuStage_.init(StageId::Kigali);
   menuHeroA_ = Fighter(&data_.heroes[0], 1200, -1, 0);
   menuHeroB_ = Fighter(&data_.heroes[1], 1100, -1, 0);
+  dress(menuHeroA_); dress(menuHeroB_);
   menuHeroA_.setPoseOverride(&namedPose(PoseName::Look));
   menuHeroB_.setPoseOverride(&namedPose(PoseName::Stand));
   hero_ = settings_.hero; heroSel_ = hero_;
@@ -131,6 +133,25 @@ void Game::loadPortraits() {
   for (auto& h : data_.heroes) load(h.portrait);
   for (auto& v : data_.villains) load(v.portrait);
   load("poster");
+  // painted sprites cut from the roster poster by tools/make_sprites.py
+  try {
+    Json meta = Json::parseFile("assets/sprites/sprites.json");
+    for (auto& [id, m] : meta.fields()) {
+      SpriteInfo si;
+      if (!si.tex.loadFromFile("assets/sprites/" + id + ".png")) continue;
+      si.tex.setSmooth(true);
+      si.footX = m["footX"].f(); si.faded = m["fadedFeet"].b();
+      sprites_[id] = std::move(si);
+    }
+  } catch (...) {}
+}
+
+void Game::dress(Fighter& f) {
+  f.sprite = nullptr;
+  if (!settings_.painted || !f.def) return;
+  auto it = sprites_.find(f.def->id);
+  if (it == sprites_.end()) return;
+  f.sprite = &it->second.tex; f.spriteFootX = it->second.footX; f.spriteFaded = it->second.faded;
 }
 
 const sf::Texture* Game::portrait(const std::string& id) {

@@ -67,6 +67,9 @@ class Game {
   void drawBack(const Stage& st, float camX, float zoom, float camY);
   const sf::Texture* portrait(const std::string& id);
   void loadPortraits();
+  void dress(Fighter& f);   // attach the painted sprite (if painted mode is on)
+  struct SpriteInfo { sf::Texture tex; float footX = 0; bool faded = false; };
+  std::map<std::string, SpriteInfo> sprites_;
   void locationSounds(float dt, StageId st, bool inFight);
   float oneShotT_ = 4;
 

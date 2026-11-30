@@ -21,6 +21,8 @@ void Game::startStory(std::vector<Line> lines, std::function<void()> done) {
   sShadows_.clear();
   for (const char* id : {"fallen_count", "warlord", "frost_enchantress", "ogre_chieftain", "dread_queen", "shadow_general"})
     if (const FighterDef* d = data_.byId(id)) sShadows_.emplace_back(d, 0, -1, 1);
+  dress(sHero_); dress(sPartner_); dress(sVillain_);
+  for (auto& f : sShadows_) dress(f);
   audio_.playMusic(Track::Story, 2.f);
   setMode(Mode::Story);
   setupSlide();

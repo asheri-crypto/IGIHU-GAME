@@ -432,15 +432,15 @@ static const char* kSpeed[] = {"SLOW (Buhoro)", "NORMAL", "FAST (Vuba)"};
 void Game::updateSettings(float dt) {
   menuStage_.update(dt);
   using K = sf::Keyboard::Key;
-  const int count = 11;
+  const int count = 12;
   std::vector<sf::FloatRect> rects;
-  for (int i = 0; i < count; i++) rects.push_back(sf::FloatRect({240, 150 + i * 44.f}, {800, 42}));
+  for (int i = 0; i < count; i++) rects.push_back(sf::FloatRect({240, 140 + i * 41.f}, {800, 40}));
   int chosen = menuInput(settingsSel_, count, rects);
   int dir = 0;
   if (pressed(K::Left) || pressed(K::A)) dir = -1;
   if (pressed(K::Right) || pressed(K::D)) dir = 1;
-  if (chosen >= 0 && chosen != 10) dir = 1;
-  if (back() || chosen == 10) {
+  if (chosen >= 0 && chosen != 11) dir = 1;
+  if (back() || chosen == 11) {
     settings_.save(settingsPath_);
     setMode(settingsReturn_);
     if (settingsReturn_ == Mode::Menu) audio_.playMusic(Track::Menu, 1.f);
@@ -460,6 +460,7 @@ void Game::updateSettings(float dt) {
     case 7: settings_.difficulty = (settings_.difficulty + dir + 3) % 3; break;
     case 8: settings_.textSpeed = (settings_.textSpeed + dir + 3) % 3; break;
     case 9: settings_.msaa = !settings_.msaa; resizeTarget(); break;
+    case 10: settings_.painted = !settings_.painted; dress(menuHeroA_); dress(menuHeroB_); break;
   }
   if (video) applyVideo();
   settings_.save(settingsPath_);
@@ -485,10 +486,11 @@ void Game::drawSettings() {
     {"FULLSCREEN", "", settings_.fullscreen ? "ON" : "OFF", -1}, {"VSYNC", "", settings_.vsync ? "ON" : "OFF", -1},
     {"SCREEN SHAKE", "", settings_.shake ? "ON" : "OFF", -1}, {"DIFFICULTY", "", kDiff[settings_.difficulty], -1},
     {"TEXT SPEED", "", kSpeed[settings_.textSpeed], -1},
-    {"ANTI-ALIASING", "", settings_.msaa ? "MSAA x4 (sharpest)" : "FXAA (fastest)", -1}, {"BACK", "Subira inyuma", "", -1}};
+    {"ANTI-ALIASING", "", settings_.msaa ? "MSAA x4 (sharpest)" : "FXAA (fastest)", -1},
+    {"CHARACTERS", "Abakinnyi", settings_.painted ? "PAINTED (poster art)" : "ANIMATED CUT-OUT", -1}, {"BACK", "Subira inyuma", "", -1}};
   for (int i = 0; i < int(rows.size()); i++) {
-    float y = 150 + i * 44.f; bool s = i == settingsSel_;
-    if (s) { sf::RectangleShape h({800, 42}); h.setPosition({240, y}); h.setFillColor(sf::Color(255, 170, 80, 50)); rt.draw(h);
+    float y = 140 + i * 41.f; bool s = i == settingsSel_;
+    if (s) { sf::RectangleShape h({800, 40}); h.setPosition({240, y}); h.setFillColor(sf::Color(255, 170, 80, 50)); rt.draw(h);
              sf::RectangleShape b({4, 42}); b.setPosition({240, y}); b.setFillColor(sf::Color(255, 190, 110)); rt.draw(b); }
     float w = text(rows[i].name, gfx_.ui, 20, {262, y + 9}, s ? sf::Color::White : sf::Color(200, 196, 190), 0, 0, sf::Color::Black, 1.5f);
     if (!rows[i].kin.empty()) text("(" + rows[i].kin + ")", gfx_.italic, 15, {262 + w + 10, y + 13}, sf::Color(255, 200, 140, 200));
