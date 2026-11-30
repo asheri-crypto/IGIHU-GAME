@@ -1,5 +1,6 @@
 // IGIHU - procedural Rwandan stages, fog and particles.
 #include "Stage.hpp"
+#include "Mesh.hpp"
 #include <cstdlib>
 
 namespace ig {
@@ -64,6 +65,52 @@ bool Gfx::build() {
   // gothic look: blackletter for titles and names, sharp gothic for everything else
   return title.openFromFile("assets/fonts/Gothic.ttf") && ui.openFromFile("assets/fonts/GothicText.ttf") &&
          italic.openFromFile("assets/fonts/GothicText.ttf");
+}
+
+// ---------------------------------------------------------------- recursive fractal trees
+void FractalTree::branch(V2 a, V2 b, float angle, int depth, float len0, std::mt19937& g, sf::Color base, sf::Color tip, sf::Color bark) {
+  V2 dir = b - a;
+  float L = len(dir);
+  if (L < 5.f || depth > 12) return;                 // base case: branch too small
+  float k = clampf(1.f - L / len0, 0, 1);            // 0 at the trunk, 1 at the tips
+  if (L > 14.f) {                                    // thick limbs as tapered quads
+    V2 n = norm(V2{-dir.y, dir.x});
+    float w0 = std::max(.7f, L * .032f), w1 = w0 * .7f;
+    sf::Color c0 = mix(bark, base, k * .6f), c1 = mix(bark, base, k * .7f);
+    limbs.append({a + n * w0, c0}); limbs.append({b + n * w1, c1}); limbs.append({b - n * w1, c1});
+    limbs.append({a + n * w0, c0}); limbs.append({b - n * w1, c1}); limbs.append({a - n * w0, c0});
+  }
+  sf::Color c = mix(base, tip, std::pow(k, .7f));
+  twigs.append({a, c}); twigs.append({b, c});
+  std::uniform_real_distribution<float> j(-.18f, .18f), sc(.7f, .8f);
+  float scale = sc(g);
+  V2 d = dir * scale;
+  float ar = (angle + angle * j(g)) * DEG, al = (angle + angle * j(g)) * DEG;
+  V2 right{d.x * std::cos(ar) - d.y * std::sin(ar), d.x * std::sin(ar) + d.y * std::cos(ar)};
+  V2 left{d.x * std::cos(-al) - d.y * std::sin(-al), d.x * std::sin(-al) + d.y * std::cos(-al)};
+  branch(b, b + right, angle, depth + 1, len0, g, base, tip, bark);   // recursion: right sub-tree
+  branch(b, b + left, angle, depth + 1, len0, g, base, tip, bark);    // recursion: left sub-tree
+}
+
+void FractalTree::build(float trunkLen, float angleDeg, uint32_t seed, sf::Color base, sf::Color tip, sf::Color bark) {
+  twigs.clear(); limbs.clear();
+  std::mt19937 g(seed);
+  branch({0, 0}, {0, -trunkLen}, angleDeg, 0, trunkLen, g, base, tip, bark);
+}
+
+void Stage::drawTree(sf::RenderTarget& rt, const FractalTree& t, V2 at, float scale, float sway, sf::Color mulCol, bool glow) const {
+  sf::Transform tr;
+  tr.translate(at).rotate(sf::degrees(sway)).scale({scale, scale});
+  sf::RenderStates rs(tr);
+  sf::VertexArray limbs = t.limbs;
+  for (size_t i = 0; i < limbs.getVertexCount(); i++) { auto& c = limbs[i].color; c = sf::Color(c.r * mulCol.r / 255, c.g * mulCol.g / 255, c.b * mulCol.b / 255, c.a); }
+  rt.draw(limbs, rs);
+  if (glow) { rs.blendMode = sf::BlendAdd; rt.draw(t.twigs, rs); }
+  else {
+    sf::VertexArray tw = t.twigs;
+    for (size_t i = 0; i < tw.getVertexCount(); i++) { auto& c = tw[i].color; c = sf::Color(c.r * mulCol.r / 255, c.g * mulCol.g / 255, c.b * mulCol.b / 255, c.a); }
+    rt.draw(tw, rs);
+  }
 }
 
 // ---------------------------------------------------------------- particles
@@ -177,6 +224,18 @@ void Stage::init(StageId sid, const std::string& w) {
   id = sid; weather = w; info_ = &stageInfo(sid); time_ = 0; lightning = 0; nextBolt_ = 3;
   ambient.clear();
   left = 0; right = 2400;
+  // a small forest of fractal trees in this stage's palette
+  trees_.clear();
+  struct P { sf::Color base, tip, bark; float ang; };
+  P pal = sid == StageId::Nyungwe ? P{{40, 170, 90}, {120, 255, 230}, {30, 60, 40}, 28}
+        : sid == StageId::Kalisimbi ? P{{120, 40, 30}, {255, 150, 60}, {30, 14, 12}, 34}
+        : sid == StageId::Kivu ? P{{120, 80, 140}, {255, 190, 140}, {40, 24, 40}, 24}
+        : sid == StageId::Nyanza ? P{{90, 120, 50}, {230, 240, 140}, {50, 50, 30}, 30}
+        : P{{50, 90, 140}, {150, 220, 255}, {20, 26, 40}, 26};
+  for (int i = 0; i < 6; i++) {
+    FractalTree t; t.build(95.f + i * 8.f, pal.ang + (i % 3 - 1) * 5.f, 1000u + unsigned(sid) * 31u + unsigned(i), pal.base, pal.tip, pal.bark);
+    trees_.push_back(std::move(t));
+  }
 }
 
 void Stage::update(float dt) {
@@ -381,7 +440,10 @@ void Stage::drawBack(sf::RenderTarget& rt, const Gfx& g, float camX, float zoom,
           V2 p = L.scr(x, 470 + layer * 30 - hillY(layer, x) * 40 + 20);
           if (p.x < -150 || p.x > W + 150) continue;
           float h = (130 + hash2(i, layer + 9) * 120) * L.zl * (0.6f + layer * .25f);
-          tree(rt, p, h, L.zl * (.6f + layer * .25f), c, std::sin(time_ * .8f + i) * 3);
+          if (layer == 1) tree(rt, p, h, L.zl * (.6f + layer * .25f), c, std::sin(time_ * .8f + i) * 3);
+          else if (i % 4 == layer % 4 && layer == 3)   // glowing fractal trees, the magic of Nyungwe
+            drawTree(rt, trees_[size_t(i + layer) % trees_.size()], p, L.zl * (.9f + layer * .35f) * (.8f + hash2(i, 3) * .5f),
+                     std::sin(time_ * .7f + i) * 1.5f, sf::Color::White, true);
         }
         if (layer == 2) {  // canopy walkway
           V2 a = L.scr(900, 330), b = L.scr(1500, 330);
@@ -523,6 +585,17 @@ void Stage::drawBack(sf::RenderTarget& rt, const Gfx& g, float camX, float zoom,
         rt.draw(bolt, sf::BlendAdd);
       }
       break;
+    }
+  }
+  if (id != StageId::Nyungwe) {
+    Layer T(.55f, zoom, camX, camY);
+    for (int i = 0; i < 9; i++) {
+      float x = i * 420.f - 300 + hash2(i, 77) * 200;
+      V2 p = T.scr(x, 585 - hillY(2, x) * 20.f);
+      if (p.x < -300 || p.x > W + 300) continue;
+      bool glow = id != StageId::Nyanza || i % 3 == 0;
+      drawTree(rt, trees_[size_t(i) % trees_.size()], p, T.zl * (.75f + hash2(i, 78) * .5f), std::sin(time_ * .6f + i) * 1.2f,
+               shade(info_->hillNear, .9f), glow);
     }
   }
   drawFog(rt, g, 600, 130, 22, .7f, .4f, camX, zoom);

@@ -37,6 +37,16 @@ class Particles {
 };
 
 
+// Recursive fractal tree: each branch splits into two shorter branches rotated by +/- angle,
+// until branches are shorter than a few pixels. Built once into vertex arrays, drawn every frame.
+struct FractalTree {
+  sf::VertexArray twigs{sf::PrimitiveType::Lines};      // thin glowing branches
+  sf::VertexArray limbs{sf::PrimitiveType::Triangles};  // thick trunk and big branches
+  void build(float trunkLen, float angleDeg, uint32_t seed, sf::Color base, sf::Color tip, sf::Color bark);
+ private:
+  void branch(V2 a, V2 b, float angle, int depth, float len0, std::mt19937& g, sf::Color base, sf::Color tip, sf::Color bark);
+};
+
 struct StageInfo {
   const char* name; const char* kin;
   sf::Color skyTop, skyBottom, fog, hillNear, hillFar, sun, ground;
@@ -63,6 +73,8 @@ class Stage {
   void drawHills(sf::RenderTarget& rt, int layer, float factor, float base, float amp, sf::Color c, float camX, float zoom, float camY) const;
   void drawFog(sf::RenderTarget& rt, const Gfx& g, float y, float h, float speed, float factor, float a, float camX, float zoom) const;
   float time_ = 0, nextBolt_ = 4;
+  std::vector<FractalTree> trees_;
+  void drawTree(sf::RenderTarget& rt, const FractalTree& t, V2 at, float scale, float sway, sf::Color mulCol, bool glow) const;
   const StageInfo* info_ = nullptr;
 };
 

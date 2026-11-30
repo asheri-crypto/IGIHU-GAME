@@ -163,7 +163,8 @@ class Game {
   std::vector<Fighter> sShadows_;
   StageId storyStageId_ = StageId::Kigali;
   bool storyMixed_ = false;   // prologue/ending: stage follows each scene
-  int stepCount_ = 0;
+  int stepCount_ = 0, storyShot_ = 0;
+  float cutFlash_ = 0, lensX_ = 0;
   float oldFilm_ = 0;         // sepia old-film look for legends and the studio intro
   void drawRiver(sf::RenderTarget& rt, float x0, float x1, bool abyss, float camX);
   void drawBoat(sf::RenderTarget& rt, V2 at, float t);

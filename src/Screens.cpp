@@ -48,13 +48,12 @@ void Game::drawIntro() {
     body(a);
   };
   card(.2f, 3.4f, [&](float a) {
-    text("RWANDA CODING ACADEMY", gfx_.title, 56, {W / 2, 270}, alpha(sf::Color(245, 230, 200), a), .5f, 2);
-    text("presents", gfx_.italic, 26, {W / 2, 350}, alpha(sf::Color(220, 200, 170), a), .5f);
+    text("ASHERI PICTURES", gfx_.title, 62, {W / 2, 260}, alpha(sf::Color(245, 230, 200), a), .5f, 2);
+    text("presents", gfx_.italic, 26, {W / 2, 352}, alpha(sf::Color(220, 200, 170), a), .5f);
   });
   card(3.4f, 6.6f, [&](float a) {
-    text("a film and game by", gfx_.italic, 24, {W / 2, 250}, alpha(sf::Color(220, 200, 170), a), .5f);
+    text("a story based game by", gfx_.italic, 24, {W / 2, 250}, alpha(sf::Color(220, 200, 170), a), .5f);
     text("ASHERI LUCKY DAVID", gfx_.title, 64, {W / 2, 290}, alpha(sf::Color(255, 236, 200), a), .5f, 2);
-    text("Class Y2A", gfx_.ui, 22, {W / 2, 390}, alpha(sf::Color(220, 200, 170), a), .5f, 0, sf::Color::Black, 3);
   });
   card(6.6f, 10.5f, [&](float a) {
     imigongo(250, 10, sf::Color(255, 205, 140), .7f * a, 340, 940);
@@ -543,7 +542,7 @@ void Game::drawCredits() {
   head("IGIHU", 90, sf::Color(250, 240, 225), 120);
   if (y > -80 && y < H) text(data_.tagline, gfx_.italic, 24, {W / 2, y - 10}, sf::Color(255, 210, 150), .5f);
   y += 70;
-  line("A FILM AND GAME BY  (Yakozwe na)", "ASHERI LUCKY DAVID");
+  line("ASHERI PICTURES PRESENTS", "A STORY BASED GAME BY ASHERI LUCKY DAVID");
   line("CLASS", "Y2A");
   line("SCHOOL", "RWANDA CODING ACADEMY");
   line("STORY, DESIGN & CHARACTER ART", "ASHERI LUCKY DAVID");

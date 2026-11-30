@@ -28,7 +28,7 @@ void Game::startStory(std::vector<Line> lines, std::function<void()> done) {
 
 void Game::setupSlide() {
   const Line& l = lines_[slideIdx_];
-  slideT_ = 0; typed_ = 0; slideFade_ = 1;
+  slideT_ = 0; typed_ = 0; slideFade_ = 1; storyShot_ = 0;
   StageId st = storyStageId_;
   if (storyMixed_) {
     static const StageId cycle[] = {StageId::Kigali, StageId::Nyanza, StageId::Nyungwe, StageId::Kivu};
@@ -48,7 +48,7 @@ void Game::setupSlide() {
 void Game::updateStory(float dt) {
   if (lines_.empty()) return;
   const Line& l = lines_[slideIdx_];
-  slideT_ += dt; slideFade_ = std::max(0.f, slideFade_ - dt * 2.f);
+  slideT_ += dt; slideFade_ = std::max(0.f, slideFade_ - dt * 2.f); cutFlash_ = std::max(0.f, cutFlash_ - dt);
   storyStage_.update(dt);
   const float speeds[] = {28.f, 48.f, 90.f};
   size_t total = l.text.size();
@@ -155,10 +155,58 @@ void Game::drawScene(const Line& l, float t) {
   if (sc == "camp") { camX = 1200; zoom = 1.3f + t * .01f; }
   if (sc == "reveal") { camX = 1200 + t * 25.f; zoom = 1.05f + t * .025f; }
   if (sc == "approach") { camX = 1250; zoom = 1.15f + t * .015f; }
+  // ---- film camera: every few seconds the shot cuts to a new angle (wide, close-up, over-the-shoulder...)
+  const float baseCamX = camX;
+  enum Cam { Med, Wide, Close, Over, Low, High };
+  auto who = [&]() -> V2 {   // where the speaker stands (head height), used to frame close-ups
+    const FighterDef* sp = speakerDef(l.speaker);
+    bool villainTalks = sp && !sp->hero;
+    bool partnerTalks = sp && sp->hero && sp != sHero_.def;
+    float x = baseCamX;
+    if (sc == "face") x = villainTalks ? baseCamX + 180 : partnerTalks ? baseCamX - 300 : baseCamX - 170;
+    else if (sc == "heroes") x = partnerTalks ? baseCamX + 70 : baseCamX - 90;
+    else if (sc == "villain") x = baseCamX + 20;
+    else if (sc == "aftermath") x = villainTalks ? baseCamX + 140 : baseCamX - 120;
+    else if (sc == "triumph") x = baseCamX - 80;
+    else if (sc == "walk" || sc == "river" || sc == "bridge") x = walkX;
+    else if (sc == "boat") x = 900 + t * 80.f + 50;
+    else if (sc == "camp") x = partnerTalks ? 1290 : 1110;
+    else if (sc == "approach") x = villainTalks ? baseCamX + 80 : baseCamX - 170;
+    float h = (sp ? sp->build.s : 1.3f) * 150.f;
+    return {x, GROUND_Y - h};
+  };
+  std::vector<Cam> plan = {Med};
+  if (sc == "face") plan = {Med, Close, Over, Low};
+  else if (sc == "heroes") plan = {Wide, Close, Med};
+  else if (sc == "villain") plan = {Low, Close, Wide};
+  else if (sc == "walk" || sc == "river" || sc == "bridge") plan = {Med, High, Close, Low};
+  else if (sc == "boat") plan = {Wide, Med, Close};
+  else if (sc == "camp") plan = {High, Close, Over, Med};
+  else if (sc == "approach") plan = {Med, Low, Close};
+  else if (sc == "aftermath") plan = {Med, Close, Wide};
+  else if (sc == "triumph") plan = {Low, High};
+  else if (sc == "landscape" || sc == "legend") plan = {Wide, High};
+  const float shotLen = 3.2f;
+  if (sc == "reveal") plan = {Med};
+  int shot = int(t / shotLen) % int(plan.size());
+  float st = std::fmod(t, shotLen) / shotLen;   // progress inside the shot, for a slow push-in
   float camY = GROUND_Y - (480.f - 360.f) / zoom;
+  V2 tgt = who();
+  switch (plan[shot]) {
+    case Med: break;
+    case Wide: zoom = .82f + st * .04f; camY = GROUND_Y - (530.f - 360.f) / zoom; break;
+    case Close: zoom = 2.5f + st * .15f; camX = tgt.x + (tgt.x < baseCamX ? 40.f : -40.f); camY = tgt.y + 20; break;
+    case Over: zoom = 1.75f + st * .08f; camX = lerp(tgt.x, baseCamX, .45f); camY = tgt.y + 70; break;
+    case Low: zoom = 1.45f + st * .05f; camX = tgt.x; camY = GROUND_Y - (690.f - 360.f) / zoom; break;
+    case High: zoom = .72f; camY = GROUND_Y - (600.f - 360.f) / zoom - (1 - st) * 160.f; break;   // crane down from above
+  }
+  zoom *= 1.f + st * .02f;
+  if (shot != storyShot_) { storyShot_ = shot; cutFlash_ = .14f; }
   drawBack(storyStage_, camX, zoom, camY);
   rt.setView(sf::View(V2{camX, camY}, V2{W / zoom, H / zoom}));
   storyStage_.drawGround(rt, gfx_);
+  lensX_ = camX;
+  camX = baseCamX;   // actors stay anchored to the scene, only the lens moves
   auto place = [&](Fighter& f, float x, int face, PoseName pn, float a = 1, const Pose* custom = nullptr, float y = GROUND_Y) {
     f.pos = {x, y}; f.facing = face; f.alphaMul = a;
     f.setPoseOverride(custom ? custom : &namedPose(pn));
@@ -225,7 +273,7 @@ void Game::drawScene(const Line& l, float t) {
       p.setPosition(vWorld + V2{(i - 1.5f) * 260.f + std::sin(time_ * .4f + i) * 60.f, -40.f});
       p.setColor(alpha(stageInfo(storyStage_.id).fog, .55f)); rt.draw(p);
     }
-    rt.setView(sf::View(V2{camX, camY}, V2{W / zoom, H / zoom}));
+    rt.setView(sf::View(V2{lensX_, camY}, V2{W / zoom, H / zoom}));
   } else if (sc == "approach") {
     float hx = std::min(camX - 170, camX - 520 + t * 140.f);
     bool walking = hx < camX - 170;
@@ -234,7 +282,8 @@ void Game::drawScene(const Line& l, float t) {
     place(sVillain_, camX + 230, -1, PoseName::Idle);
   }
   rt.setView(sf::View(sf::FloatRect({0, 0}, {W, H})));
-  storyStage_.drawFront(rt, gfx_, camX, zoom);
+  storyStage_.drawFront(rt, gfx_, lensX_, zoom);
+  if (cutFlash_ > 0) { sf::RectangleShape f({W, H}); f.setFillColor(sf::Color(0, 0, 0, std::uint8_t(255 * clampf(cutFlash_ / .14f, 0, 1)))); rt.draw(f); }
   if (sc == "camp") {   // warm firelight, darker surroundings
     lights_.push_back({{W / 2, 470}, 520.f, 1.3f, sf::Color(255, 150, 70)});
     ambient_ = .5f;
