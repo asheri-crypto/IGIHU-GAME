@@ -1,0 +1,428 @@
+// IGIHU game data. Edit freely: story text, Kinyarwanda glosses, stats and looks.
+// Story lines: "who" is "" (narrator), "HERO" (the hero you chose), "VILLAIN" (this level's villain),
+// or a character id such as "keza". "scene" is one of: landscape, heroes, face, villain, aftermath, triumph.
+{
+  "tagline": "Two hearts. Twenty shadows. One fate.",
+
+  "heroes": [
+    {
+      "id": "lysandros", "name": "LYSANDROS", "kin": "Umunyabwenge", "title": "The Thinker",
+      "hp": 130, "speed": 1.0, "power": 1.0, "attackSpeed": 1.0, "heroPower": "insight", "rim": "#9fc4ff",
+      "look": { "skin": "#5a3a28", "hair": "afro", "hairColor": "#141010", "hairLength": 0.6,
+                "outfit": "armor", "coat": "#2a3448", "coat2": "#8d95a6", "trim": "#d8b25a", "metal": "#9aa3b5",
+                "pants": "#232a3a", "boots": "#2a211b", "cape": "#1e3a8a", "capeInner": "#0f1d4a", "capeLength": 1.1,
+                "weapon": "sword" },
+      "build": { "scale": 1.32 }
+    },
+    {
+      "id": "keza", "name": "KEZA", "kin": "Indorerezi", "title": "The Observer",
+      "hp": 115, "speed": 1.1, "power": 0.95, "attackSpeed": 1.08, "heroPower": "mark", "rim": "#ffd98a",
+      "look": { "skin": "#4a2e20", "hair": "locs", "hairColor": "#120c0a", "hairLength": 1.3, "beads": true, "earrings": true,
+                "female": true, "outfit": "leathers", "coat": "#3a2418", "coat2": "#e8e0d0", "trim": "#e0b860",
+                "pants": "#2e1d14", "boots": "#3a2a1e", "cape": "#ece6da", "capeInner": "#b8ad98", "capeLength": 1.0,
+                "weapon": "spear" },
+      "build": { "scale": 1.27 }
+    }
+  ],
+
+  "villains": [
+    { "id": "brigand_lord", "name": "THE BRIGAND LORD", "kin": "Umwambuzi", "title": "King of the Valley Thieves",
+      "hp": 92, "power": 0.78, "speed": 1.0, "attackSpeed": 0.95, "aggression": 0.46, "block": 0.18, "react": 0.36, "powerRate": 0.2,
+      "powers": ["charge", "rage"], "rim": "#ffb070",
+      "tip": "When he lowers his shoulder he is about to Charge - jump over him and strike his back.",
+      "look": { "skin": "#6b4630", "hair": "wild", "hairColor": "#18120e", "beard": true, "fur": true, "outfit": "leathers",
+                "coat": "#3b2a1e", "coat2": "#5a4430", "trim": "#a08050", "pants": "#2a221c", "boots": "#22180f",
+                "cape": "#3a2c22", "capeLength": 0.8, "weapon": "axe" },
+      "build": { "scale": 1.34, "thick": 1.12 } },
+
+    { "id": "cult_leader", "name": "THE CULT LEADER", "kin": "Umushukanyi", "title": "Voice of the False Fog",
+      "hp": 98, "power": 0.82, "attackSpeed": 0.95, "aggression": 0.45, "block": 0.22, "react": 0.35, "powerRate": 0.24,
+      "powers": ["darkness", "heal", "arcane_bolt"], "rim": "#ffcf7a",
+      "tip": "He heals with his followers' prayers. Hit him while he drinks to break the spell.",
+      "look": { "skin": "#8a5a3c", "hair": "bald", "beads": true, "outfit": "robe", "coat": "#3a2a20", "coat2": "#5a4030",
+                "trim": "#b08040", "pants": "#2a2018", "boots": "#1e1610", "weapon": "orb", "glow": "#ffcf7a" },
+      "build": { "scale": 1.3 } },
+
+    { "id": "shadow_assassin", "name": "THE SHADOW ASSASSIN", "kin": "Igicucu", "title": "The Blade You Never See",
+      "hp": 104, "power": 0.86, "speed": 1.2, "attackSpeed": 1.12, "aggression": 0.56, "block": 0.25, "react": 0.33, "powerRate": 0.28,
+      "powers": ["teleport", "shadow_daggers", "clone"], "rim": "#8ab4ff",
+      "tip": "After he vanishes he always appears behind you - turn and block, then punish.",
+      "look": { "skin": "#2a2420", "hair": "none", "head": "hood", "outfit": "leathers", "coat": "#16161c", "coat2": "#22222a",
+                "trim": "#5a5a6a", "pants": "#121216", "boots": "#0e0e10", "cape": "#121216", "capeLength": 0.7,
+                "weapon": "daggers", "glow": "#9fc8ff" },
+      "build": { "scale": 1.28, "thick": 0.92 } },
+
+    { "id": "fallen_count", "name": "THE FALLEN COUNT", "kin": "Umutware waguye", "title": "Lord of Mount Kigali",
+      "hp": 116, "power": 0.9, "attackSpeed": 1.02, "aggression": 0.5, "block": 0.3, "react": 0.32, "powerRate": 0.28,
+      "powers": ["blood_drain", "teleport"], "rim": "#ff6070",
+      "tip": "Blood Drain heals him. Block or dodge the red bolt and keep up the pressure.",
+      "look": { "skin": "#d8c0b0", "hair": "long", "hairColor": "#e8e8ec", "hairLength": 0.8, "outfit": "coat",
+                "coat": "#16161e", "coat2": "#1e2a50", "trim": "#d0a850", "pants": "#121218", "boots": "#0e0e12",
+                "cape": "#0e0e14", "capeInner": "#5a0f1a", "capeLength": 1.2, "weapon": "sword", "glow": "#ff4050" },
+      "build": { "scale": 1.33 } },
+
+    { "id": "poison_priestess", "name": "THE POISON PRIESTESS", "kin": "Nyir'uburozi", "title": "Keeper of the Green Swamp",
+      "hp": 122, "power": 0.92, "attackSpeed": 1.0, "aggression": 0.5, "block": 0.3, "react": 0.31, "powerRate": 0.32,
+      "powers": ["poison_bolt", "poison_cloud"], "rim": "#8affa0",
+      "tip": "Poison keeps hurting. Stay out of green clouds and the swamp pools, and fight her up close.",
+      "look": { "skin": "#4e3020", "hair": "locs", "hairColor": "#141010", "hairLength": 1.2, "beads": true, "female": true,
+                "earrings": true, "outfit": "dress", "coat": "#1e3a26", "coat2": "#2e5a38", "trim": "#d0b060",
+                "pants": "#1a2a1e", "boots": "#1a140e", "weapon": "orb", "glow": "#7aff8a", "head": "circlet" },
+      "build": { "scale": 1.26 } },
+
+    { "id": "plague_master", "name": "THE PLAGUE MASTER", "kin": "Nyir'icyorezo", "title": "The Masked Physician",
+      "hp": 128, "power": 0.94, "attackSpeed": 0.98, "aggression": 0.5, "block": 0.33, "react": 0.3, "powerRate": 0.34,
+      "powers": ["poison_cloud", "poison_bolt", "heal"], "rim": "#c8a8ff",
+      "tip": "He heals behind his clouds. Use your projectile to hit him through the gas.",
+      "look": { "skin": "#3a3030", "hair": "none", "head": "beak", "outfit": "robe", "coat": "#24202a", "coat2": "#4a4058",
+                "trim": "#8a7a60", "pants": "#18161c", "boots": "#141012", "cape": "#4a4256", "capeLength": 0.9,
+                "weapon": "cane", "metal": "#b8b0a0" },
+      "build": { "scale": 1.3 } },
+
+    { "id": "ruin_knight", "name": "THE RUIN KNIGHT", "kin": "Umurwanyi w'amatongo", "title": "Guardian of Broken Things",
+      "hp": 138, "power": 1.0, "speed": 0.92, "attackSpeed": 0.92, "aggression": 0.52, "block": 0.36, "react": 0.3, "powerRate": 0.3,
+      "powers": ["armor", "charge"], "rim": "#ffc080",
+      "tip": "Heavy attacks (L) crack his Iron Shield twice as fast. Watch the falling rocks!",
+      "look": { "skin": "#7a5038", "hair": "wild", "hairColor": "#141010", "beard": true, "fur": true, "pauldrons": true,
+                "outfit": "armor", "coat": "#3a3028", "coat2": "#5a4a3a", "trim": "#b09060", "metal": "#6a6258",
+                "pants": "#2a2420", "boots": "#1e1814", "cape": "#4a3a2a", "capeLength": 0.9, "weapon": "sword" },
+      "build": { "scale": 1.38, "thick": 1.15 } },
+
+    { "id": "black_sorceress", "name": "THE BLACK SORCERESS", "kin": "Umurozi", "title": "Witch of Kamiranzovu",
+      "hp": 136, "power": 1.0, "attackSpeed": 1.05, "aggression": 0.54, "block": 0.36, "react": 0.29, "powerRate": 0.36,
+      "powers": ["arcane_bolt", "darkness", "teleport"], "rim": "#c080ff",
+      "tip": "In the Darkness, watch for her purple glow - she is always where the light is.",
+      "look": { "skin": "#e0ccc0", "hair": "long", "hairColor": "#0e0c10", "hairLength": 1.3, "female": true, "head": "tiara",
+                "outfit": "dress", "coat": "#141018", "coat2": "#2a1e34", "trim": "#a080c0", "pants": "#120e14",
+                "boots": "#0e0a0e", "weapon": "orb", "glow": "#b070ff", "earrings": true },
+      "build": { "scale": 1.27 } },
+
+    { "id": "crimson_lady", "name": "THE CRIMSON LADY", "kin": "Umudamu utukura", "title": "Mistress of Rubavu Shore",
+      "hp": 144, "power": 1.02, "speed": 1.12, "attackSpeed": 1.1, "aggression": 0.56, "block": 0.38, "react": 0.28, "powerRate": 0.36,
+      "powers": ["blood_drain", "teleport", "shadow_daggers"], "rim": "#ff5060",
+      "tip": "She is fast but fragile. Block her flurry, then answer with a full combo (J, J, J).",
+      "look": { "skin": "#e4c8b8", "hair": "long", "hairColor": "#3a0c10", "hairLength": 1.2, "female": true, "head": "crown",
+                "outfit": "dress", "coat": "#2a0a10", "coat2": "#6a1020", "trim": "#c09050", "pants": "#1a0608",
+                "boots": "#120406", "cape": "#7a0e1a", "capeLength": 1.0, "weapon": "daggers", "glow": "#ff4060" },
+      "build": { "scale": 1.27 } },
+
+    { "id": "dancer_of_death", "name": "THE DANCER OF DEATH", "kin": "Umubyinnyi w'urupfu", "title": "The Fan of Karongi",
+      "hp": 150, "power": 1.04, "speed": 1.18, "attackSpeed": 1.12, "aggression": 0.58, "block": 0.4, "react": 0.27, "powerRate": 0.38,
+      "powers": ["fan_gust", "clone"], "rim": "#f0f0ff",
+      "tip": "Her Fan Gust pushes you to the edge. Block it, then dash (double-tap) back in.",
+      "look": { "skin": "#ecdcd0", "hair": "long", "hairColor": "#f0f0f4", "hairLength": 1.1, "female": true, "head": "tiara",
+                "outfit": "dress", "coat": "#e8e4ee", "coat2": "#c0b8cc", "trim": "#d8c080", "pants": "#d0c8d8",
+                "boots": "#2a2430", "weapon": "fan", "earrings": true },
+      "build": { "scale": 1.27 } },
+
+    { "id": "frost_enchantress", "name": "THE FROST ENCHANTRESS", "kin": "Nyir'urubura", "title": "She Who Froze the Lake",
+      "hp": 156, "power": 1.06, "attackSpeed": 1.05, "aggression": 0.58, "block": 0.42, "react": 0.26, "powerRate": 0.4,
+      "powers": ["ice_shard", "ice_spikes"], "rim": "#a8e8ff",
+      "tip": "Ice slows you down. When the ground glows blue, move - Ice Spikes are coming.",
+      "look": { "skin": "#9aa4c0", "hair": "long", "hairColor": "#eef2ff", "hairLength": 1.3, "female": true,
+                "outfit": "dress", "coat": "#141822", "coat2": "#2a3448", "trim": "#a8d8ff", "pants": "#10141c",
+                "boots": "#0c1016", "weapon": "claws", "glow": "#9fe8ff", "metal": "#c8e8ff" },
+      "build": { "scale": 1.28 } },
+
+    { "id": "void_prince", "name": "THE VOID PRINCE", "kin": "Igikomangoma cy'ubusa", "title": "Heir of Nothing",
+      "hp": 164, "power": 1.08, "speed": 1.08, "attackSpeed": 1.06, "aggression": 0.6, "block": 0.44, "react": 0.25, "powerRate": 0.42,
+      "powers": ["void_orb", "teleport", "darkness"], "rim": "#a0a8ff",
+      "tip": "Void Orbs steal your life to heal him. Jump over them, never stand still in his darkness.",
+      "look": { "skin": "#8890b0", "hair": "long", "hairColor": "#e8eaf4", "hairLength": 1.0, "outfit": "coat",
+                "coat": "#141a2e", "coat2": "#262e4a", "trim": "#c0a860", "pants": "#10142a", "boots": "#0c0e18",
+                "cape": "#0e1226", "capeLength": 1.1, "weapon": "sword", "glow": "#8a90ff" },
+      "build": { "scale": 1.34 } },
+
+    { "id": "ogre_chieftain", "name": "THE OGRE CHIEFTAIN", "kin": "Igihangange", "title": "Breaker of Huye Hills",
+      "hp": 190, "power": 1.2, "speed": 0.82, "attackSpeed": 0.84, "aggression": 0.56, "block": 0.36, "react": 0.26, "powerRate": 0.36,
+      "powers": ["charge", "eruption", "rage"], "rim": "#c0ff90",
+      "tip": "He is slow - fight from the edge of your reach and never trade hits when he rages.",
+      "look": { "skin": "#5a6a3a", "hair": "bald", "fur": true, "pauldrons": true, "outfit": "armor", "coat": "#3a3028",
+                "coat2": "#4a4234", "trim": "#8a7a50", "metal": "#5a5650", "pants": "#2a2620", "boots": "#1e1a14",
+                "weapon": "mace", "glow": "#ffd060" },
+      "build": { "scale": 1.5, "thick": 1.45, "torso": 56 } },
+
+    { "id": "warlord", "name": "THE WARLORD", "kin": "Umugaba w'intambara", "title": "Commander of the Fog Army",
+      "hp": 178, "power": 1.16, "speed": 0.96, "attackSpeed": 0.98, "aggression": 0.62, "block": 0.48, "react": 0.24, "powerRate": 0.4,
+      "powers": ["armor", "charge", "rage"], "rim": "#ff7050",
+      "tip": "Break his shield with heavy attacks first. Save your energy for when it shatters.",
+      "look": { "skin": "#4a3024", "hair": "short", "hairColor": "#100c0a", "beard": true, "pauldrons": true, "outfit": "armor",
+                "coat": "#24201e", "coat2": "#3a3430", "trim": "#a08050", "metal": "#4a4644", "pants": "#1e1a18",
+                "boots": "#14100e", "cape": "#9a1820", "capeLength": 0.8, "weapon": "glaive" },
+      "build": { "scale": 1.4, "thick": 1.2 } },
+
+    { "id": "iron_inquisitor", "name": "THE IRON INQUISITOR", "kin": "Umucamanza w'icyuma", "title": "Judge of the Old Forge",
+      "hp": 186, "power": 1.2, "attackSpeed": 1.0, "aggression": 0.62, "block": 0.5, "react": 0.23, "powerRate": 0.44,
+      "powers": ["fire_bolt", "eruption", "armor"], "rim": "#ffb050",
+      "tip": "Fire burns over time. When a red circle appears under you, dash out of it.",
+      "look": { "skin": "#3a3028", "hair": "none", "head": "mask", "outfit": "armor", "coat": "#1a1614", "coat2": "#2e2620",
+                "trim": "#d0a040", "metal": "#5a5048", "pants": "#141210", "boots": "#100e0c", "cape": "#1e1814",
+                "capeLength": 1.0, "weapon": "mace", "glow": "#ffa040", "pauldrons": true },
+      "build": { "scale": 1.36, "thick": 1.1 } },
+
+    { "id": "dread_queen", "name": "THE DREAD QUEEN", "kin": "Umwamikazi w'ubwoba", "title": "Usurper of Rukari Palace",
+      "hp": 196, "power": 1.22, "attackSpeed": 1.04, "aggression": 0.64, "block": 0.52, "react": 0.22, "powerRate": 0.46,
+      "powers": ["darkness", "shadow_daggers", "heal", "teleport"], "rim": "#ffd060",
+      "tip": "She calls the darkness, then heals. Mark or slow her, and strike while she drinks.",
+      "look": { "skin": "#4a2c1e", "hair": "locs", "hairColor": "#0e0a08", "hairLength": 1.3, "beads": true, "female": true,
+                "head": "crown", "earrings": true, "outfit": "dress", "coat": "#16100c", "coat2": "#3a2a14",
+                "trim": "#e0b850", "pants": "#120c08", "boots": "#0e0a06", "weapon": "glaive", "glow": "#ffcc50" },
+      "build": { "scale": 1.3 } },
+
+    { "id": "arcane_seer", "name": "THE ARCANE SEER", "kin": "Umupfumu", "title": "Oracle of the Musanze Caves",
+      "hp": 204, "power": 1.24, "speed": 0.95, "attackSpeed": 1.0, "aggression": 0.6, "block": 0.54, "react": 0.21, "powerRate": 0.5,
+      "powers": ["arcane_bolt", "teleport", "eruption"], "rim": "#ffe08a",
+      "tip": "He keeps his distance to cast. Close the gap with dashes and jump-kicks (jump + K).",
+      "look": { "skin": "#9a7a64", "hair": "long", "hairColor": "#d8d8d8", "longBeard": true, "beard": true, "head": "hood",
+                "outfit": "robe", "coat": "#22242c", "coat2": "#3a3c48", "trim": "#c0a060", "pants": "#1a1a20",
+                "boots": "#141418", "weapon": "staff", "glow": "#ffd070" },
+      "build": { "scale": 1.3 } },
+
+    { "id": "dark_alchemist", "name": "THE DARK ALCHEMIST", "kin": "Umuvuzi w'umwijima", "title": "Brewer of the Fog",
+      "hp": 212, "power": 1.26, "attackSpeed": 1.04, "aggression": 0.64, "block": 0.56, "react": 0.2, "powerRate": 0.52,
+      "powers": ["poison_bolt", "fire_bolt", "heal", "eruption"], "rim": "#c070ff",
+      "tip": "He mixes fire and poison. Interrupt his healing draught every time - it is his weakness.",
+      "look": { "skin": "#3a2a2a", "hair": "none", "head": "hood", "outfit": "robe", "coat": "#24183a", "coat2": "#3a2858",
+                "trim": "#9a70c0", "pants": "#18102a", "boots": "#120c1c", "weapon": "orb", "glow": "#b060ff" },
+      "build": { "scale": 1.29 } },
+
+    { "id": "shadow_general", "name": "THE SHADOW GENERAL", "kin": "Jenerali w'igicucu", "title": "Right Hand of the Herald",
+      "hp": 224, "power": 1.3, "speed": 1.04, "attackSpeed": 1.05, "aggression": 0.66, "block": 0.6, "react": 0.19, "powerRate": 0.52,
+      "powers": ["clone", "charge", "shadow_daggers", "armor"], "rim": "#ff5050",
+      "tip": "His clones copy one attack and vanish. Block the clone, then punish the real General.",
+      "look": { "skin": "#3e281c", "hair": "short", "hairColor": "#8a8a8a", "outfit": "coat", "coat": "#141014",
+                "coat2": "#2a1e1e", "trim": "#d0a850", "pants": "#121012", "boots": "#0e0c0c", "cape": "#a01822",
+                "capeInner": "#4a0a10", "capeLength": 1.15, "weapon": "sword", "pauldrons": true },
+      "build": { "scale": 1.36, "thick": 1.08 } },
+
+    { "id": "masked_herald", "name": "THE MASKED HERALD", "kin": "Intumwa y'umwijima", "title": "Breaker of the Drum",
+      "hp": 250, "power": 1.34, "speed": 1.06, "attackSpeed": 1.06, "aggression": 0.68, "block": 0.62, "react": 0.18, "powerRate": 0.56,
+      "powers": ["mirror", "void_orb", "eruption", "teleport", "clone", "darkness"], "rim": "#ffcf50",
+      "tip": "The Herald mirrors your own powers. Use Insight or Mark first, then strike with everything.",
+      "look": { "skin": "#2a2018", "hair": "none", "head": "helmet", "outfit": "armor", "coat": "#161210", "coat2": "#2a2018",
+                "trim": "#e0b040", "metal": "#b08a30", "pants": "#100c0a", "boots": "#0c0a08", "cape": "#1a1420",
+                "capeInner": "#3a1050", "capeLength": 1.25, "weapon": "glaive", "glow": "#ffcf50", "pauldrons": true },
+      "build": { "scale": 1.44, "thick": 1.12 } }
+  ],
+
+  "prologue": [
+    { "who": "", "scene": "legend", "text": "Kera habayeho... Once upon a time, long before our grandmothers' grandmothers were born...", "voice": "prologue_0" },
+    { "who": "", "scene": "landscape", "text": "Long ago, the people of the thousand hills (imisozi igihumbi) beat one sacred drum: Ingoma y'Ubumwe, the Drum of Unity (ubumwe).", "voice": "prologue_1" },
+    { "who": "", "scene": "landscape", "text": "As long as it sounded, the fog (igihu) slept quietly in the valleys.", "voice": "prologue_2" },
+    { "who": "masked_herald", "scene": "villain", "text": "Then came the Masked Herald. He shattered the drum into five pieces... and the fog woke up.", "voice": "prologue_3" },
+    { "who": "", "scene": "villain", "text": "Twenty Shadows (ibicucu makumyabiri) rose with the fog, and each one seized a corner of Rwanda.", "voice": "prologue_4" },
+    { "who": "", "scene": "heroes", "text": "In Kigali, two young guardians answered the call.", "voice": "prologue_5" },
+    { "who": "lysandros", "scene": "heroes", "text": "I am Lysandros, the Thinker (Umunyabwenge). I win with my mind before my sword.", "voice": "prologue_6" },
+    { "who": "keza", "scene": "heroes", "text": "And I am Keza, the Observer (Indorerezi). My eyes miss nothing - not even a shadow's weakness.", "voice": "prologue_7" },
+    { "who": "keza", "scene": "heroes", "text": "Five pieces of the drum. Twenty shadows. Are you ready?", "voice": "prologue_8" },
+    { "who": "lysandros", "scene": "heroes", "text": "No. But we go anyway. Let's go (tugende)!", "voice": "prologue_9" },
+    { "who": "", "scene": "triumph", "text": "Two hearts. Twenty shadows. One fate.", "voice": "prologue_10" }
+  ],
+
+  "ending": [
+    { "who": "", "scene": "aftermath", "text": "The Masked Herald's mask cracked, and the darkness poured out of it like smoke in the wind.", "voice": "end_1" },
+    { "who": "", "scene": "triumph", "text": "The five pieces came together. The Drum of Unity (Ingoma y'Ubumwe) sounded once more.", "voice": "end_2" },
+    { "who": "", "scene": "landscape", "text": "From Kalisimbi to Kigali, from Kivu to Nyanza, the fog (igihu) lifted, and the sun (izuba) rose over a thousand hills.", "voice": "end_3" },
+    { "who": "keza", "scene": "heroes", "text": "You were thinking the whole time, weren't you?", "voice": "end_4" },
+    { "who": "lysandros", "scene": "heroes", "text": "I was thinking you would see it before me. You always do.", "voice": "end_5" },
+    { "who": "", "scene": "heroes", "text": "Two hearts. Twenty shadows. One fate. Thank you (murakoze).", "voice": "end_6" }
+  ],
+
+  "acts": [
+    {
+      "name": "KIGALI", "kin": "Umujyi wa Kigali", "region": "The capital, swallowed by night", "stage": "kigali",
+      "drumPiece": "The Wood of the Drum (igiti)",
+      "intro": [
+        { "who": "", "scene": "landscape", "text": "ACT I - KIGALI. The city of lights went dark. The first piece of the drum, its wood (igiti), is hidden somewhere in the night.", "voice": "act1" },
+        { "who": "keza", "scene": "heroes", "text": "Four shadows hold the city. Brigands, a false prophet, an assassin... and a fallen lord on the mountain.", "voice": "act1_b" }
+      ],
+      "levels": [
+        { "villain": "brigand_lord",
+          "journey": [{"who": "", "scene": "walk", "text": "At dusk the two guardians leave the hill of Kacyiru and head down towards the valley (ikibaya)."}, {"who": "", "scene": "river", "text": "Below the city they cross the Nyabarongo River (uruzi rwa Nyabarongo) on an old wooden bridge. The water is black and fast.", "caption": "NYABARONGO RIVER"}, {"who": "", "scene": "reveal", "text": "On the far bank, torches flicker in the rain. A figure is waiting for them... the Brigand Lord."}, {"who": "", "scene": "approach", "text": "Keza grips her spear. Lysandros counts the steps. There is no turning back now."}], "place": "NYABUGOGO VALLEY", "placeKin": "Mu kibaya cya Nyabugogo", "weather": "rain", "hazard": "rain", "tint": "#b8c4ff", "ambient": 0.8,
+          "before": [
+            { "who": "VILLAIN", "text": "Ha! Two children in my valley. Empty your pockets, little guardians." },
+            { "who": "HERO", "text": "We came for the drum, not for your stolen gold. Fight (rwana)!" } ],
+          "after": [
+            { "who": "VILLAIN", "scene": "aftermath", "text": "Fine... take it! The cult leader in Nyamirambo pays better than the fog anyway..." } ] },
+        { "villain": "cult_leader",
+          "journey": [{"who": "", "scene": "walk", "text": "Through the sleeping streets of Nyamirambo, every door is shut and every window is dark."}, {"who": "", "scene": "reveal", "text": "On a rooftop, a crowd of masked followers watches them pass. At their centre stands the Cult Leader."}, {"who": "", "scene": "approach", "text": "The chanting grows louder with every step they take."}], "place": "NYAMIRAMBO STREETS", "placeKin": "Mu mihanda ya Nyamirambo", "weather": "none", "hazard": "none", "tint": "#ffd8b0", "ambient": 0.75,
+          "before": [
+            { "who": "VILLAIN", "text": "Kneel, children. The fog is a blessing. In the dark, nobody has to choose." },
+            { "who": "HERO", "text": "People chose to be free. We are only here to give them back the light." } ],
+          "after": [
+            { "who": "VILLAIN", "scene": "aftermath", "text": "My followers... they are waking up. The light... it hurts..." } ] },
+        { "villain": "shadow_assassin",
+          "journey": [{"who": "", "scene": "walk", "text": "Midnight in Kacyiru (mu gicuku). The streetlights die, one by one."}, {"who": "", "scene": "reveal", "text": "Two cold eyes open on the roof above them. The Shadow Assassin has been following them all night."}, {"who": "", "scene": "approach", "text": "Back to back, the guardians wait for the blade they cannot see."}], "place": "KACYIRU AT MIDNIGHT", "placeKin": "Kacyiru mu gicuku", "weather": "none", "hazard": "darkness", "tint": "#a0b0ff", "ambient": 0.6,
+          "before": [
+            { "who": "", "scene": "landscape", "text": "The streetlights go out one by one. Something moves on the rooftops." },
+            { "who": "VILLAIN", "text": "..." },
+            { "who": "HERO", "text": "Stay close to the light. He can only hide where it is dark." } ],
+          "after": [
+            { "who": "HERO", "scene": "aftermath", "text": "Even a shadow has to stand still sometime." } ] },
+        { "villain": "fallen_count",
+          "journey": [{"who": "", "scene": "walk", "text": "They climb the long, winding path up Mount Kigali (umusozi wa Kigali)."}, {"who": "", "scene": "camp", "text": "Halfway up, they rest by a small fire. Keza tells the old story her grandmother loved: 'Kera habayeho...' - once upon a time."}, {"who": "", "scene": "reveal", "text": "At the summit, a pale lord in a black coat stands above the sleeping city."}, {"who": "", "scene": "approach", "text": "The wood of the drum (igiti) hangs from his belt. The Fallen Count smiles."}], "place": "MOUNT KIGALI", "placeKin": "Umusozi wa Kigali", "weather": "none", "hazard": "wind", "tint": "#ffb0c0", "ambient": 0.7,
+          "before": [
+            { "who": "VILLAIN", "text": "I was a lord of these hills once. The Herald gave me eternity in exchange for my heart." },
+            { "who": "HERO", "text": "Then you made a bad trade. Give us the wood of the drum." },
+            { "who": "VILLAIN", "text": "Take it from my cold hands." } ],
+          "after": [
+            { "who": "VILLAIN", "scene": "aftermath", "text": "My heart... I can feel it again. Go to Nyungwe. The forest is drowning in poison." } ] }
+      ]
+    },
+    {
+      "name": "NYUNGWE FOREST", "kin": "Ishyamba rya Nyungwe", "region": "The ancient rainforest of the south-west", "stage": "nyungwe",
+      "drumPiece": "The Skin of the Drum (uruhu)",
+      "intro": [
+        { "who": "", "scene": "landscape", "text": "ACT II - NYUNGWE. The oldest forest in Rwanda is choking. Its rivers run green with poison (uburozi).", "voice": "act2" },
+        { "who": "lysandros", "scene": "heroes", "text": "The skin of the drum (uruhu) is hidden in the marsh. Four shadows guard the way. Watch your step." }
+      ],
+      "levels": [
+        { "villain": "poison_priestess",
+          "journey": [{"who": "", "scene": "walk", "text": "The road west winds through the tea plantations into the deep green of Nyungwe Forest."}, {"who": "", "scene": "river", "text": "They wade across the Rukarara River (umugezi wa Rukarara), where the great Nile begins its long journey.", "caption": "RUKARARA RIVER"}, {"who": "", "scene": "reveal", "text": "Beyond the reeds, the swamp glows green. Someone is singing to the poison."}, {"who": "", "scene": "approach", "text": "The air tastes bitter. The Poison Priestess raises her glowing orb."}], "place": "THE GREEN SWAMPS", "placeKin": "Ibishanga bya Nyungwe", "weather": "none", "hazard": "poison_pools", "tint": "#c8ffc0", "ambient": 0.85,
+          "before": [
+            { "who": "VILLAIN", "text": "Every flower here is mine. Every breath you take is my poison." },
+            { "who": "HERO", "text": "Then I will hold my breath and finish this quickly." } ],
+          "after": [
+            { "who": "VILLAIN", "scene": "aftermath", "text": "The swamp... is clearing. The Plague Master still walks the Uwinka trail." } ] },
+        { "villain": "plague_master",
+          "journey": [{"who": "", "scene": "walk", "text": "On the Uwinka trail, the monkeys have stopped calling. Even the birds have fled."}, {"who": "", "scene": "reveal", "text": "A tall figure in a beaked mask stands among the trees, a lantern in his hand."}, {"who": "", "scene": "approach", "text": "'Ah... patients,' he whispers."}], "place": "UWINKA TRAIL", "placeKin": "Inzira ya Uwinka", "weather": "rain", "hazard": "rain", "tint": "#d0c8ff", "ambient": 0.75,
+          "before": [
+            { "who": "VILLAIN", "text": "Ah, patients! Come closer. My medicine (umuti) cures everything... including life." },
+            { "who": "HERO", "text": "Your cure is the sickness. We will heal this forest ourselves." } ],
+          "after": [
+            { "who": "VILLAIN", "scene": "aftermath", "text": "Cough... the fog... was never a cure..." } ] },
+        { "villain": "ruin_knight",
+          "journey": [{"who": "", "scene": "bridge", "text": "The canopy walkway sways seventy metres above the forest floor (hejuru y'ibiti).", "caption": "CANOPY WALKWAY"}, {"who": "", "scene": "reveal", "text": "At the far end of the bridge, armour shines through the mist. The Ruin Knight blocks the way."}, {"who": "", "scene": "approach", "text": "The ropes creak. There is only one way across."}], "place": "THE CANOPY WALKWAY", "placeKin": "Hejuru y'ibiti", "weather": "none", "hazard": "falling_rocks", "tint": "#ffe8c8", "ambient": 0.9,
+          "before": [
+            { "who": "VILLAIN", "text": "This bridge has carried a thousand travellers. It will not carry you." },
+            { "who": "HERO", "text": "Your armour is strong. But I am patient." } ],
+          "after": [
+            { "who": "VILLAIN", "scene": "aftermath", "text": "Hm. Patient AND strong. The sorceress waits in the marsh of Kamiranzovu." } ] },
+        { "villain": "black_sorceress",
+          "journey": [{"who": "", "scene": "walk", "text": "Deep in the forest, the paths turn to black water. They have reached Kamiranzovu Marsh."}, {"who": "", "scene": "camp", "text": "That night, neither of them speaks. They listen to the frogs and the owls, and wait for dawn."}, {"who": "", "scene": "reveal", "text": "At dawn, purple light rises from the marsh. The Black Sorceress has been watching them sleep."}, {"who": "", "scene": "approach", "text": "The skin of the drum (uruhu) is woven into her spell."}], "place": "KAMIRANZOVU MARSH", "placeKin": "Igishanga cya Kamiranzovu", "weather": "none", "hazard": "darkness", "tint": "#d0b0ff", "ambient": 0.55,
+          "before": [
+            { "who": "VILLAIN", "text": "You want the skin of the drum? It is woven into my spell. Break me, and you break it too." },
+            { "who": "HERO", "text": "A piece of a drum can be mended. A heart full of darkness is harder. Let's try both." } ],
+          "after": [
+            { "who": "VILLAIN", "scene": "aftermath", "text": "The spell is broken... take the skin. And beware the lake. The Crimson Lady never sleeps." } ] }
+      ]
+    },
+    {
+      "name": "LAKE KIVU", "kin": "Ikiyaga cya Kivu", "region": "The great lake of the west", "stage": "kivu",
+      "drumPiece": "The Cords of the Drum (imigozi)",
+      "intro": [
+        { "who": "", "scene": "landscape", "text": "ACT III - LAKE KIVU. The fishermen's songs have stopped. Their boats drift empty on silver water.", "voice": "act3" },
+        { "who": "keza", "scene": "heroes", "text": "The cords (imigozi) that tie the drum together are under the lake. Four shadows rule its shores." }
+      ],
+      "levels": [
+        { "villain": "crimson_lady",
+          "journey": [{"who": "", "scene": "walk", "text": "At Rubavu, Lake Kivu (ikiyaga cya Kivu) shines like silver under the setting sun."}, {"who": "", "scene": "reveal", "text": "On the shore, a woman in red waits beside an empty boat."}, {"who": "", "scene": "approach", "text": "The waves go quiet as they walk towards her."}], "place": "RUBAVU SHORE", "placeKin": "Ku nkombe za Rubavu", "weather": "none", "hazard": "none", "tint": "#ffc0b0", "ambient": 0.95,
+          "before": [
+            { "who": "VILLAIN", "text": "Such a beautiful sunset. A pity it will be your last." },
+            { "who": "HERO", "text": "The sun sets every day. And every day it rises again." } ],
+          "after": [
+            { "who": "VILLAIN", "scene": "aftermath", "text": "So the sun rises again... how annoying. The Dancer waits in Karongi." } ] },
+        { "villain": "dancer_of_death",
+          "journey": [{"who": "", "scene": "boat", "text": "They borrow a fishing boat and row south along the shore towards Karongi.", "caption": "LAKE KIVU"}, {"who": "", "scene": "reveal", "text": "On the hilltop above the lake, a pale dancer moves to music nobody else can hear."}, {"who": "", "scene": "approach", "text": "The fan opens. The dance begins."}], "place": "KARONGI", "placeKin": "Karongi", "weather": "none", "hazard": "wind", "tint": "#e0e8ff", "ambient": 0.9,
+          "before": [
+            { "who": "VILLAIN", "text": "Dance with me (tubyine). Everyone who dances with me falls asleep forever." },
+            { "who": "HERO", "text": "I'm a bad dancer. I mostly step on toes." } ],
+          "after": [
+            { "who": "VILLAIN", "scene": "aftermath", "text": "You... you really are a terrible dancer. Go. The ice witch is on the islands." } ] },
+        { "villain": "frost_enchantress",
+          "journey": [{"who": "", "scene": "boat", "text": "Snow falls on Lake Kivu. The boat cuts through thin ice towards the misty islands (ibirwa).", "caption": "THE MISTY ISLANDS"}, {"who": "", "scene": "reveal", "text": "On the largest island, a figure made of frost waits beneath a frozen tree."}, {"who": "", "scene": "approach", "text": "Their breath turns white. The Frost Enchantress turns to face them."}], "place": "THE MISTY ISLANDS", "placeKin": "Ibirwa bya Kivu", "weather": "snow", "hazard": "ice_floor", "tint": "#c8e8ff", "ambient": 0.85,
+          "before": [
+            { "who": "", "scene": "landscape", "text": "Snow is falling over Lake Kivu - something that has never happened before." },
+            { "who": "VILLAIN", "text": "I froze the lake so the cords would never be found. I will freeze you too." },
+            { "who": "HERO", "text": "Then I'll keep moving. Ice can't catch what never stands still." } ],
+          "after": [
+            { "who": "VILLAIN", "scene": "aftermath", "text": "The ice is melting... the cords are beneath the water at Rusizi. The Prince guards them." } ] },
+        { "villain": "void_prince",
+          "journey": [{"who": "", "scene": "walk", "text": "At the southern end of the lake they reach Rusizi, where the water flows away into the dark."}, {"who": "", "scene": "river", "text": "They cross the Rusizi River at night. The stars do not reflect in the water.", "caption": "RUSIZI RIVER"}, {"who": "", "scene": "reveal", "text": "On the far bank stands a prince made of nothing (ubusa)."}, {"who": "", "scene": "approach", "text": "The cords of the drum (imigozi) glow around his neck."}], "place": "RUSIZI", "placeKin": "Rusizi", "weather": "none", "hazard": "darkness", "tint": "#b0b8ff", "ambient": 0.6,
+          "before": [
+            { "who": "VILLAIN", "text": "I was born from nothing (ubusa). I want nothing. And soon there will be nothing left." },
+            { "who": "HERO", "text": "There is a whole country between you and nothing. Starting with me." } ],
+          "after": [
+            { "who": "VILLAIN", "scene": "aftermath", "text": "So this is... something. How strange it feels." } ] }
+      ]
+    },
+    {
+      "name": "NYANZA AND HUYE", "kin": "Nyanza na Huye", "region": "The royal and scholarly south", "stage": "nyanza",
+      "drumPiece": "The Voice of the Drum (ijwi)",
+      "intro": [
+        { "who": "", "scene": "landscape", "text": "ACT IV - THE SOUTH. In Nyanza, land of kings, and in Huye, city of learning, the fog has raised an army.", "voice": "act4" },
+        { "who": "lysandros", "scene": "heroes", "text": "The voice of the drum (ijwi) is kept in the palace. To reach it we have to break an army." }
+      ],
+      "levels": [
+        { "villain": "ogre_chieftain",
+          "journey": [{"who": "", "scene": "walk", "text": "The road south climbs into the hills of Huye. The ground shakes beneath their feet."}, {"who": "", "scene": "reveal", "text": "On the next hill, a giant is tearing up trees with his bare hands."}, {"who": "", "scene": "approach", "text": "The Ogre Chieftain roars. Birds burst from every tree on the hill."}], "place": "HUYE HILLS", "placeKin": "Imisozi ya Huye", "weather": "none", "hazard": "falling_rocks", "tint": "#fff0d0", "ambient": 1.0,
+          "before": [
+            { "who": "VILLAIN", "text": "SMALL. YOU ARE VERY SMALL." },
+            { "who": "HERO", "text": "And you are very slow. Let's see which one matters more." } ],
+          "after": [
+            { "who": "VILLAIN", "scene": "aftermath", "text": "Small... but fast. Warlord will crush you. WARLORD STRONG." } ] },
+        { "villain": "warlord",
+          "journey": [{"who": "", "scene": "walk", "text": "On the Nyamagabe ridge, the wind carries the sound of war drums."}, {"who": "", "scene": "camp", "text": "They camp below the ridge. Lysandros draws plans in the dirt. Keza laughs at them and draws better ones."}, {"who": "", "scene": "reveal", "text": "At dawn, an army of shadows stands on the ridge. In front of it, a warlord in a red cape."}, {"who": "", "scene": "approach", "text": "The Warlord raises his glaive. The army goes silent."}], "place": "THE NYAMAGABE RIDGE", "placeKin": "Umusozi wa Nyamagabe", "weather": "none", "hazard": "wind", "tint": "#ffd0b0", "ambient": 0.95,
+          "before": [
+            { "who": "VILLAIN", "text": "I have led ten thousand shadows into battle (intambara). You are just one more fight." },
+            { "who": "HERO", "text": "Ten thousand followers, and not one friend. That's why you will lose." } ],
+          "after": [
+            { "who": "VILLAIN", "scene": "aftermath", "text": "My army... is going home. Maybe they were never really mine." } ] },
+        { "villain": "iron_inquisitor",
+          "journey": [{"who": "", "scene": "walk", "text": "In the old forge of Huye, cold furnaces stand like sleeping beasts. Ash falls like snow."}, {"who": "", "scene": "reveal", "text": "One furnace is burning. In front of it, a masked judge sharpens his mace."}, {"who": "", "scene": "approach", "text": "'You stand accused,' says the Iron Inquisitor."}], "place": "THE OLD FORGE OF HUYE", "placeKin": "Uruganda rwa kera rwa Huye", "weather": "ash", "hazard": "none", "tint": "#ffc090", "ambient": 0.8,
+          "before": [
+            { "who": "VILLAIN", "text": "You stand accused of hope. The sentence is fire (umuriro)." },
+            { "who": "HERO", "text": "Then this trial is over. I plead hopeful." } ],
+          "after": [
+            { "who": "VILLAIN", "scene": "aftermath", "text": "The mask is so heavy... the Queen is in the palace. She has the voice of the drum." } ] },
+        { "villain": "dread_queen",
+          "journey": [{"who": "", "scene": "walk", "text": "The great royal palace of Rukari rises ahead, its huge roof dark against the evening sky."}, {"who": "", "scene": "reveal", "text": "On the palace steps, a queen with a crown of gold waits for them in the gathering dark."}, {"who": "", "scene": "approach", "text": "The voice of the drum (ijwi) is somewhere inside. The Dread Queen will not give it up."}], "place": "RUKARI PALACE, NYANZA", "placeKin": "Ingoro y'i Rukari", "weather": "none", "hazard": "darkness", "tint": "#ffe0a0", "ambient": 0.7,
+          "before": [
+            { "who": "VILLAIN", "text": "Bow to your queen (umwamikazi). Everyone in this land bows to fear (ubwoba)." },
+            { "who": "HERO", "text": "Rwanda bows to nobody who rules with fear." } ],
+          "after": [
+            { "who": "VILLAIN", "scene": "aftermath", "text": "Take the voice of the drum... the Herald waits on the volcanoes. He has the heart." } ] }
+      ]
+    },
+    {
+      "name": "THE VIRUNGA VOLCANOES", "kin": "Ibirunga", "region": "The fire mountains of the north", "stage": "kalisimbi",
+      "drumPiece": "The Heart of the Drum (umutima)",
+      "intro": [
+        { "who": "", "scene": "landscape", "text": "ACT V - THE VOLCANOES (ibirunga). Fire under the earth, fog over the sky. The last piece - the heart (umutima) - is here.", "voice": "act5" },
+        { "who": "keza", "scene": "heroes", "text": "Whatever happens up there... I'm glad it was you beside me." },
+        { "who": "lysandros", "scene": "heroes", "text": "Don't say goodbyes. Thinkers hate unfinished plans." }
+      ],
+      "levels": [
+        { "villain": "arcane_seer",
+          "journey": [{"who": "", "scene": "walk", "text": "North, to Musanze. The volcanoes (ibirunga) stand like giants in the clouds."}, {"who": "", "scene": "reveal", "text": "At the mouth of the caves (ubuvumo), an old seer with a glowing staff is waiting. He knew they would come."}, {"who": "", "scene": "approach", "text": "'I have already seen this fight,' he says. 'You lose.'"}], "place": "MUSANZE CAVES", "placeKin": "Ubuvumo bwa Musanze", "weather": "ash", "hazard": "darkness", "tint": "#ffe8b0", "ambient": 0.65,
+          "before": [
+            { "who": "VILLAIN", "text": "I have seen how this ends, child. I have seen you fall." },
+            { "who": "HERO", "text": "Then look again. The future isn't written in your fog." } ],
+          "after": [
+            { "who": "VILLAIN", "scene": "aftermath", "text": "I saw wrongly... for the first time in a thousand years. How wonderful." } ] },
+        { "villain": "dark_alchemist",
+          "journey": [{"who": "", "scene": "boat", "text": "They cross the twin lakes of Burera and Ruhondo, where the fog is thickest of all.", "caption": "LAKE BURERA"}, {"who": "", "scene": "reveal", "text": "On the shore, the Dark Alchemist stirs a cauldron. The fog pours out of it."}, {"who": "", "scene": "approach", "text": "The smell of fire and poison fills the air."}], "place": "THE TWIN LAKES OF BURERA", "placeKin": "Ibiyaga bya Burera", "weather": "ash", "hazard": "lava", "tint": "#ffb0d0", "ambient": 0.75,
+          "before": [
+            { "who": "VILLAIN", "text": "I brewed this fog myself, drop by drop. Would you like a taste?" },
+            { "who": "HERO", "text": "I'd rather pour it all out." } ],
+          "after": [
+            { "who": "VILLAIN", "scene": "aftermath", "text": "My finest work... spilled. The General waits at the crater of Bisoke." } ] },
+        { "villain": "shadow_general",
+          "journey": [{"who": "", "scene": "walk", "text": "They climb Mount Bisoke. At the top, a crater lake lies still and black."}, {"who": "", "scene": "reveal", "text": "The Shadow General stands at the edge of the crater, his red cape snapping in the wind."}, {"who": "", "scene": "approach", "text": "'Every shadow you defeated answered to me,' he says."}], "place": "BISOKE CRATER", "placeKin": "Ikiyaga cya Bisoke", "weather": "ash", "hazard": "falling_rocks", "tint": "#ffb0a0", "ambient": 0.7,
+          "before": [
+            { "who": "VILLAIN", "text": "Every shadow you defeated answered to me. Now you answer to me." },
+            { "who": "HERO", "text": "Nineteen shadows have already answered. You're the last question before the Herald." } ],
+          "after": [
+            { "who": "VILLAIN", "scene": "aftermath", "text": "The Herald... is not what you think. Go to the summit. End it." } ] },
+        { "villain": "masked_herald",
+          "journey": [{"who": "", "scene": "walk", "text": "The last climb. Kalisimbi, the highest mountain in Rwanda. Above the clouds, the air is thin and cold."}, {"who": "", "scene": "camp", "text": "One last night under the stars. They do not sleep. They remember every hill they have crossed together."}, {"who": "", "scene": "reveal", "text": "At the summit, the heart of the drum (umutima) beats in the hands of the Masked Herald."}, {"who": "", "scene": "approach", "text": "Two hearts. Twenty shadows. One fate."}], "place": "KALISIMBI SUMMIT", "placeKin": "Mu mpinga ya Kalisimbi", "weather": "ash", "hazard": "lava", "tint": "#ffc0a0", "ambient": 0.7,
+          "before": [
+            { "who": "", "scene": "villain", "text": "At the top of the highest mountain in Rwanda, the Masked Herald holds the heart of the drum." },
+            { "who": "VILLAIN", "text": "I broke the drum because I could not hear it. Behind this mask there is only silence." },
+            { "who": "HERO", "text": "Then listen. The whole country is waiting to sound again. FIGHT (RWANA)!" } ],
+          "after": [
+            { "who": "VILLAIN", "scene": "aftermath", "text": "I... hear it. The drum. It was beautiful all along." } ] }
+      ]
+    }
+  ]
+}

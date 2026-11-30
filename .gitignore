@@ -1,0 +1,6 @@
+build/
+cache/
+igihu_settings.cfg
+old/
+*.o
+fractal-trees/

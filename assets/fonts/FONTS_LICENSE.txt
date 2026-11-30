@@ -1,0 +1,4 @@
+Gothic.ttf     = UnifrakturMaguntia (SIL Open Font Licence 1.1, see OFL_UnifrakturMaguntia.txt)
+GothicText.ttf = Pirata One (SIL Open Font Licence 1.1, see OFL_PirataOne.txt)
+Title.ttf      = DejaVu Serif Bold (DejaVu licence)
+UI.ttf, Italic.ttf = Lato (SIL Open Font Licence 1.1)
