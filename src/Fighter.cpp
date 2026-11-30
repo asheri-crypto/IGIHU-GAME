@@ -917,7 +917,7 @@ sf::Transform Fighter::paintedTransform(const Joints& J, float& outScale) const 
   // pivot point on the ground between the feet
   V2 foot{pos.x, J.hip.y + (def->build.thigh + def->build.shin) * def->build.s * .97f};
   if (grounded) foot.y = std::min(foot.y, pos.y);
-  float lift = spriteFaded ? (full - ts.y) * k : 0.f;               // faded legs hang into the fog
+  float lift = 0.f;   // faded sprites stand on the ground; mist hides where their legs fade out
   float rot = 0;
   if (std::abs(p.rot) > 30.f) { rot = p.rot * float(facing); lean = 0; }   // knocked down / KO
   sf::Transform tr;
@@ -953,6 +953,13 @@ void Fighter::drawPainted(sf::RenderTarget& rt, const sf::Texture& glow, float t
   sf::Color rim = isClone ? sf::Color(170, 120, 255) : def->rim;
   draw(alpha(rim, .35f * alphaMul), sf::BlendAdd, {-2.5f * float(facing), -1.5f}, tr);
   draw(alpha(rim, .2f * alphaMul), sf::BlendAdd, {2.f * float(facing), -2.f}, tr);
+  if (spriteFaded && std::abs(pose_.rot) < 30.f) {   // ground mist around the faded legs
+    for (int i = 0; i < 3; i++) {
+      sf::Sprite m(glow); m.setOrigin({64, 64}); m.setScale({1.1f + i * .25f, .35f});
+      m.setPosition({pos.x + (i - 1) * 18.f + std::sin(t * 1.3f + i) * 6.f, pos.y - 14.f - i * 6.f});
+      m.setColor(sf::Color(200, 205, 220, std::uint8_t(70 * alphaMul))); rt.draw(m);
+    }
+  }
   sf::Color body = mul(tint, sf::Color(255, 255, 255, a));
   if (isClone) body = sf::Color(70, 50, 110, std::uint8_t(200 * alphaMul));
   draw(body, sf::BlendAlpha, {0, 0}, tr);

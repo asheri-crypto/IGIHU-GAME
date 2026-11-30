@@ -70,10 +70,17 @@ class Stage {
   Particles ambient;
  private:
   float hillY(int layer, float x) const;
+ public:
+  bool hasPainted() const { return !painted_.empty(); }
+ private:
   void drawHills(sf::RenderTarget& rt, int layer, float factor, float base, float amp, sf::Color c, float camX, float zoom, float camY) const;
   void drawFog(sf::RenderTarget& rt, const Gfx& g, float y, float h, float speed, float factor, float a, float camX, float zoom) const;
   float time_ = 0, nextBolt_ = 4;
   std::vector<FractalTree> trees_;
+  // Painted parallax layers (assets/backgrounds/<place>/sky|far|mid|near|front.png). Optional.
+  struct PaintedLayer { sf::Texture tex; float factor; bool front; };
+  std::vector<PaintedLayer> painted_;
+  void drawPainted(sf::RenderTarget& rt, const PaintedLayer& l, float camX, float zoom) const;
   void drawTree(sf::RenderTarget& rt, const FractalTree& t, V2 at, float scale, float sway, sf::Color mulCol, bool glow) const;
   const StageInfo* info_ = nullptr;
 };

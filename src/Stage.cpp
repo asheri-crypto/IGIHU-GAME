@@ -219,6 +219,21 @@ void Stage::init(StageId sid, const std::string& w) {
   id = sid; weather = w; info_ = &stageInfo(sid); time_ = 0; lightning = 0; nextBolt_ = 3;
   ambient.clear();
   left = 0; right = 2400;
+  // optional painted parallax layers
+  painted_.clear();
+  static const char* folder[] = {"kigali", "nyungwe", "kivu", "nyanza", "kalisimbi"};
+  const std::pair<const char*, float> names[] = {{"sky", .02f}, {"far", .12f}, {"mid", .3f}, {"near", .6f}, {"front", 1.35f}};
+  for (auto& [n, f] : names) {
+    for (const char* ext : {".png", ".jpg", ".webp"}) {
+      PaintedLayer pl;
+      std::string path = std::string("assets/backgrounds/") + folder[int(sid)] + "/" + n + ext;
+      if (pl.tex.loadFromFile(path)) {
+        pl.tex.setSmooth(true); pl.tex.setRepeated(true); pl.factor = f; pl.front = std::string(n) == "front";
+        painted_.push_back(std::move(pl));
+        break;
+      }
+    }
+  }
   // a small forest of fractal trees in this stage's palette
   trees_.clear();
   struct P { sf::Color base, tip, bark; float ang; };
@@ -334,8 +349,42 @@ static void glowAt(sf::RenderTarget& rt, const sf::Texture& t, V2 p, float size,
   rt.draw(s, sf::BlendAdd);
 }
 
+// One painted layer: scaled to the screen height and tiled sideways, scrolling at its own speed.
+void Stage::drawPainted(sf::RenderTarget& rt, const PaintedLayer& l, float camX, float zoom) const {
+  auto ts = l.tex.getSize();
+  float zl = lerp(1.f, zoom, std::min(l.factor, 1.f));
+  float sc = H * zl * 1.04f / ts.y;
+  float off = camX * l.factor * zl / sc;
+  sf::Sprite sp(l.tex);
+  sp.setTextureRect(sf::IntRect({int(off), 0}, {int(W / sc) + 2, int(ts.y)}));
+  sp.setScale({sc, sc});
+  sp.setPosition({0, H - ts.y * sc + (zl - 1) * 40.f});
+  rt.draw(sp);
+}
+
 void Stage::drawBack(sf::RenderTarget& rt, const Gfx& g, float camX, float zoom, float camY) const {
   const StageInfo& I = *info_;
+  if (!painted_.empty()) {   // artist-painted background: layers + magical fog, glows and fractal trees on top
+    for (auto& l : painted_) if (!l.front) {
+      drawPainted(rt, l, camX, zoom);
+      drawFog(rt, g, 360 + l.factor * 400, 160, 8 + l.factor * 20, l.factor, .3f, camX, zoom);
+    }
+    sf::VertexArray rays(sf::PrimitiveType::Triangles);
+    for (int i = 0; i < 5; i++) {
+      float x = 150 + i * 230 - camX * .05f + std::sin(time_ * .2f + i) * 30;
+      sf::Color c0 = alpha(I.sun, .06f + .03f * std::sin(time_ * .5f + i)), c1 = alpha(I.sun, 0);
+      rays.append({{x, -10}, c0}); rays.append({{x + 70, -10}, c0}); rays.append({{x + 330, H}, c1});
+      rays.append({{x, -10}, c0}); rays.append({{x + 330, H}, c1}); rays.append({{x + 220, H}, c1});
+    }
+    rt.draw(rays, sf::BlendAdd);
+    Layer T(.55f, zoom, camX, camY);
+    for (int i = 0; i < 9; i += 2) {
+      V2 p = T.scr(i * 420.f - 300 + hash2(i, 77) * 200, 590);
+      if (p.x > -300 && p.x < W + 300) drawTree(rt, trees_[size_t(i) % 6], p, T.zl * .45f, std::sin(time_ * .6f + i) * 1.2f, sf::Color::White, true);
+    }
+    drawFog(rt, g, 600, 130, 22, .7f, .4f, camX, zoom);
+    return;
+  }
   // sky gradient
   sf::VertexArray sky(sf::PrimitiveType::TriangleStrip);
   sky.append({{0, 0}, I.skyTop}); sky.append({{W, 0}, I.skyTop});
@@ -624,6 +673,7 @@ void Stage::drawGround(sf::RenderTarget& rt, const Gfx& g) const {
 }
 
 void Stage::drawFront(sf::RenderTarget& rt, const Gfx& g, float camX, float zoom) const {
+  for (auto& l : painted_) if (l.front) drawPainted(rt, l, camX, zoom);
   // low drifting fog in front of the fighters - this is the soul of IGIHU
   drawFog(rt, g, 655, 150, 40, 1.15f, .55f, camX, zoom);
   drawFog(rt, g, 700, 120, -26, 1.3f, .4f, camX, zoom);
