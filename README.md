@@ -1,6 +1,6 @@
 # IGIHU — *Two hearts. Twenty shadows. One fate.*
 
-**A film and game by ASHERI LUCKY DAVID**, Class Y2A, Rwanda Coding Academy.
+**ASHERI PICTURES presents a story based game by ASHERI LUCKY DAVID**, Class Y2A, Rwanda Coding Academy.
 
 A cinematic 2D fighting adventure set in Rwanda, written in **C++20** with **SFML 3**, embedded
 **GLSL** shaders, **JSON** game data and a **Python** asset pipeline.
@@ -87,6 +87,18 @@ cached in `build/cache/`, so later launches are instant.
 - **Dark, bass-heavy battle music**: 808 sub-bass, Reese bass, cinematic braams, a ticking clock,
   ingoma hits and risers.
 
+## Painted characters and backgrounds
+
+- **Characters** are the original artwork from *The Shattered Crown* roster, cut out by
+  `tools/make_sprites.py` and animated in C++ as "living paintings" driven by the combat skeleton.
+  You can switch between **PAINTED** and **ANIMATED CUT-OUT** in Settings.
+- **Backgrounds** can be painted parallax layers (`assets/backgrounds/<place>/`). Glowing
+  **recursive fractal trees** (a classic recursion example, inspired by preeti1205/fractal-trees)
+  grow in every location.
+- **Film cameras**: story scenes cut between wide, medium, close-up, over-the-shoulder, low-angle
+  and crane shots.
+- See `ART_REQUESTS.md` for the art that would make the game even better.
+
 ## Recorded sound packs (optional)
 
 Fight sounds are synthesised, but recorded samples are used automatically if you add them. For
@@ -102,7 +114,7 @@ variations.
 | C++20 | The engine and all game logic (`src/`) |
 | GLSL | The post-processing and lighting shader, embedded in `src/Game.cpp` |
 | JSON | All characters, stats, powers and story (`assets/data/game.json`), read by a hand-written recursive-descent parser (`src/Json.hpp`) |
-| Python | The asset pipeline that cuts the 22 portraits from the character poster (`tools/make_portraits.py`) |
+| Python | The asset pipeline: portraits (`tools/make_portraits.py`) and full-body sprite cut-outs with flood-fill background removal (`tools/make_sprites.py`) |
 
 ## Data structures and algorithms
 
@@ -116,6 +128,8 @@ variations.
 | `Mesh.hpp` | Batched triangle meshes, so each character is a single draw call |
 | `Fight.cpp` | AI decision making with per-power cooldown maps; capsule collision (point-to-segment distance) |
 | `Game.cpp` | Time-stamped input buffer (`std::deque`) for dash detection; finite state machines for screens and rounds |
+| `Stage.cpp` (trees) | Recursive fractal tree generation (binary recursion with a size base case) |
+| `tools/make_sprites.py` | BFS flood fill, connected-component labelling, per-column interpolation |
 | `Rhythm.cpp` | Seeded procedural chart generation; nearest-note search within timing windows |
 
 ## Customising
