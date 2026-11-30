@@ -301,34 +301,32 @@ sf::Shader* CharacterInstance::shader() {
         float s = clamp(gl_TexCoord[0].x, -1.0, 1.0);
         float m = floor(gl_TexCoord[0].y + 0.5);
         if (m > 90.0) { gl_FragColor = vec4(base.rgb * tint, base.a); return; }   // ink outline
-        float d = smoothstep(-0.8, 0.85, s);                 // soft painterly terminator
-        float band = smoothstep(0.42, 0.58, d) * 0.1;        // a hint of cel banding
-        float lit = 0.52 + 0.5 * d + band;
+        float d = smoothstep(-0.2, 0.12, s);                 // crisp cel terminator
         float sp = max(s, 0.0);
         vec3 c = base.rgb, col = c;
-        if (m == 0.0) {            // skin: warm subsurface in the shadows, soft sheen
-          col = c * lit + vec3(0.12, 0.035, 0.0) * (1.0 - d) * c.r + vec3(1.0, 0.86, 0.72) * pow(sp, 6.0) * 0.14;
+        if (m == 0.0) {            // skin: warm, saturated shadow tone + soft sheen
+          col = mix(c * 0.64 + vec3(0.07, 0.014, 0.0), c * 1.04, d) + vec3(1.0, 0.86, 0.72) * smoothstep(0.6, 0.85, s) * 0.08;
         } else if (m == 1.0) {     // woven cloth
-          float w = sin(wpos.x * 2.3 + wpos.y * 2.3) * sin(wpos.x * 2.3 - wpos.y * 2.3) * 0.045 + (noise(wpos * 0.35) - 0.5) * 0.08;
-          col = c * (lit + w);
+          float w = sin(wpos.x * 2.3 + wpos.y * 2.3) * sin(wpos.x * 2.3 - wpos.y * 2.3) * 0.035 + (noise(wpos * 0.35) - 0.5) * 0.06;
+          col = mix(c * 0.6, c * 1.03, d) * (1.0 + w);
         } else if (m == 2.0) {     // leather grain
-          float g = (noise(wpos * 0.9) - 0.5) * 0.16 + (noise(wpos * 0.22) - 0.5) * 0.1;
-          col = c * (lit * 0.96 + g) + vec3(1.0, 0.9, 0.8) * pow(sp, 10.0) * 0.12;
-        } else if (m == 3.0) {     // polished steel
-          float env = 0.5 + 0.5 * sin(wpos.y * 0.09 + s * 3.0);
-          col = c * (0.22 + 1.05 * pow(d, 1.6)) + vec3(0.88, 0.94, 1.0) * (pow(sp, 16.0) * 0.85 + env * 0.07);
-        } else if (m == 4.0) {     // gold
-          col = c * (0.34 + 0.92 * pow(d, 1.4)) + vec3(1.0, 0.93, 0.62) * pow(sp, 12.0) * 0.75;
-        } else if (m == 5.0) {     // hair: strands and sheen
+          float g = (noise(wpos * 0.9) - 0.5) * 0.14 + (noise(wpos * 0.22) - 0.5) * 0.08;
+          col = mix(c * 0.58, c * 1.05, d) * (1.0 + g) + vec3(1.0, 0.9, 0.8) * smoothstep(0.7, 0.8, s) * 0.12;
+        } else if (m == 3.0) {     // polished steel: banded reflections and a hard specular
+          float band = smoothstep(-0.55, -0.35, s) * 0.42 + smoothstep(0.05, 0.22, s) * 0.42;
+          col = c * (0.3 + band) + vec3(0.9, 0.95, 1.0) * (smoothstep(0.66, 0.74, s) * 0.75 + (0.5 + 0.5 * sin(wpos.y * 0.09)) * 0.05);
+        } else if (m == 4.0) {     // gold: dark core, bright rim, glint
+          col = mix(c * 0.5, c * 1.1, smoothstep(-0.35, 0.08, s)) + vec3(1.0, 0.94, 0.65) * smoothstep(0.6, 0.72, s) * 0.6;
+        } else if (m == 5.0) {     // hair: two tones and a strand sheen
           float str = sin(wpos.x * 2.6 + noise(wpos * 0.6) * 7.0) * 0.5 + 0.5;
-          col = c * (0.62 + 0.5 * d) + vec3(0.5, 0.48, 0.6) * pow(sp, 3.0) * 0.32 * str;
-        } else if (m == 6.0) {     // glow (gems, eyes, magic)
+          col = mix(c * 0.7, c * 1.02, d) + vec3(0.55, 0.5, 0.62) * smoothstep(0.4, 0.6, s) * 0.3 * str;
+        } else if (m == 6.0) {
           col = c * 1.35;
         } else if (m == 7.0) {     // gem
-          col = c * (0.45 + 0.75 * d) + vec3(1.0) * pow(sp, 18.0);
-        } else if (m == 9.0) {     // silk cape
-          float fold = sin(wpos.x * 0.22 + wpos.y * 0.04) * 0.07;
-          col = c * (lit + fold) + vec3(0.6, 0.72, 1.0) * pow(sp, 7.0) * 0.16;
+          col = mix(c * 0.5, c * 1.15, d) + vec3(1.0) * smoothstep(0.7, 0.8, s);
+        } else if (m == 9.0) {     // silk cloak
+          float fold = sin(wpos.x * 0.22 + wpos.y * 0.04) * 0.06;
+          col = mix(c * 0.56, c * 1.05, d) * (1.0 + fold) + vec3(0.6, 0.72, 1.0) * smoothstep(0.62, 0.8, s) * 0.18;
         }
         col *= tint;
         col += rim * smoothstep(0.55, 1.0, -s) * 0.5;       // rim light on the far edge

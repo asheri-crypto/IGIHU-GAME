@@ -10,14 +10,18 @@ namespace ig::rig {
 namespace {
 
 // ---------------------------------------------------------------- palette
-const sf::Color kSkin(108, 68, 46), kSkinDark(86, 52, 36), kLip(84, 46, 36), kHair(24, 19, 18), kHairHi(64, 56, 60);
-const sf::Color kNavy(30, 38, 80), kNavyDeep(18, 22, 50), kTrouser(26, 32, 66), kRoyal(40, 72, 190), kLining(18, 26, 72);
-const sf::Color kShirt(230, 228, 224), kShirtShade(196, 196, 204), kGold(214, 168, 74), kBronze(168, 116, 54);
-const sf::Color kLeather(110, 64, 34), kGlove(58, 38, 28), kBoot(44, 30, 24), kSteelNavy(54, 64, 104), kBlade(196, 204, 218);
-const sf::Color kGem(90, 160, 255), kInk(20, 12, 10), kWhiteEye(238, 232, 222), kIris(70, 40, 22);
+const sf::Color kSkin(112, 70, 47), kSkinLight(132, 86, 60), kSkinDark(82, 50, 34), kHair(22, 17, 16), kHairHi(74, 64, 70);
+const sf::Color kNavy(32, 42, 88), kNavyDeep(18, 24, 54), kTrouser(28, 34, 70), kRoyal(42, 78, 200), kRoyalDeep(26, 48, 140), kLining(16, 24, 66);
+const sf::Color kShirt(234, 232, 228), kShirtShade(196, 198, 210), kGold(220, 172, 78), kBronze(156, 106, 50);
+const sf::Color kLeather(112, 66, 36), kGlove(62, 40, 28), kBoot(46, 32, 26), kSteelNavy(58, 70, 112), kBlade(200, 208, 222);
+const sf::Color kGem(96, 170, 255), kInk(16, 10, 10), kWhiteEye(242, 238, 230), kIris(80, 44, 24), kCream(228, 224, 212);
 
 sf::Color dark(sf::Color c, float k) { return sf::Color(std::uint8_t(c.r * k), std::uint8_t(c.g * k), std::uint8_t(c.b * k), c.a); }
 std::vector<V2> shift(std::vector<V2> p, V2 d) { for (auto& q : p) q += d; return p; }
+
+// Three-quarter view: the chest turns towards the viewer, so the near (sword) shoulder sits forward
+// and the far shoulder shows behind the body.
+constexpr float kArmF = 8.f, kArmB = -12.f, kLegF = 5.f, kLegB = -5.f;
 
 void bones(CharacterModel& m) {
   auto& b = m.bones;
@@ -26,223 +30,250 @@ void bones(CharacterModel& m) {
   b[Chest]  = {Spine, {0, -30}, -90, 44};
   b[Neck]   = {Chest, {1, -74}, -90, 12};
   b[Head]   = {Neck, {1, -86}, -90, 30};
-  b[ArmF]   = {Chest, {-1, -67}, 90, 46};
-  b[ForeF]  = {ArmF, {-1, -21}, 90, 40};
-  b[HandF]  = {ForeF, {-1, 19}, 90, 14};
-  b[ArmB]   = {Chest, {-5, -67}, 90, 46};
-  b[ForeB]  = {ArmB, {-5, -21}, 90, 40};
-  b[HandB]  = {ForeB, {-5, 19}, 90, 14};
-  b[ThighF] = {Root, {3, 2}, 90, 56};
-  b[ShinF]  = {ThighF, {3, 58}, 90, 52};
-  b[FootF]  = {ShinF, {3, 110}, 0, 22};
-  b[ThighB] = {Root, {-3, 2}, 90, 56};
-  b[ShinB]  = {ThighB, {-3, 58}, 90, 52};
-  b[FootB]  = {ShinB, {-3, 110}, 0, 22};
-  b[Weapon] = {HandF, {-1, 30}, 90, 103};
-  b[Tabard] = {Root, {9, -24}, 90, 70};
+  b[ArmF]   = {Chest, {kArmF, -67}, 90, 46};
+  b[ForeF]  = {ArmF, {kArmF, -21}, 90, 40};
+  b[HandF]  = {ForeF, {kArmF, 19}, 90, 14};
+  b[ArmB]   = {Chest, {kArmB, -67}, 90, 46};
+  b[ForeB]  = {ArmB, {kArmB, -21}, 90, 40};
+  b[HandB]  = {ForeB, {kArmB, 19}, 90, 14};
+  b[ThighF] = {Root, {kLegF, 2}, 90, 56};
+  b[ShinF]  = {ThighF, {kLegF, 58}, 90, 52};
+  b[FootF]  = {ShinF, {kLegF, 110}, 0, 22};
+  b[ThighB] = {Root, {kLegB, 2}, 90, 56};
+  b[ShinB]  = {ThighB, {kLegB, 58}, 90, 52};
+  b[FootB]  = {ShinB, {kLegB, 110}, 0, 22};
+  b[Weapon] = {HandF, {kArmF, 30}, 90, 106};
+  b[Tabard] = {Root, {4.5f, -28}, 90, 74};
 }
 
-// ---------------------------------------------------------------- head and face
+// ---------------------------------------------------------------- head and face (three-quarter view)
 void head(CharacterModel& m) {
-  // neck with the shadow cast by the jaw
-  m.addSmooth(Neck, 58, Skin, kSkin, {{-5, -75}, {5, -75}, {6.5, -82}, {7, -88}, {-1, -90}, {-5.5, -86}}, .8f);
-  m.addSmooth(Neck, 59, Skin, kSkinDark, {{1.5, -87.4}, {8.5, -86.6}, {6, -83.6}, {1, -84.3}}, 0).shade = .2f;
-  // skull, face profile (3/4 view facing right): brow, nose, lips and chin in one silhouette
-  auto& face = m.addSmooth(Head, 62, Skin, kSkin,
-      {{-11, -100}, {-12.2, -110}, {-6, -117.5}, {3, -119}, {10, -115.5}, {13.6, -109}, {14.6, -104}, {14.8, -102},
-       {17.5, -97.6}, {15.7, -96}, {15.4, -94.8}, {16, -93.6}, {15.2, -92.6}, {15.7, -91.5}, {14.3, -89.7},
-       {13.6, -87.5}, {10.5, -86.2}, {3, -88}, {-3, -91}, {-6.5, -95}}, .8f, 5);
-  face.c1 = sf::Color(122, 80, 54); face.gA = {-10, -100}; face.gB = {15, -100};
-  // ear
-  m.addEllipse(Head, 63, Skin, kSkin, {-2.6f, -99}, 2.8f, 4.3f, -10, .5f);
-  m.addEllipse(Head, 64, Flat, sf::Color(74, 44, 30), {-2.3f, -99}, 1.3f, 2.5f, -10, 0);
-  // sculpting: cheekbone light, cheek hollow, jaw shadow, temple
-  m.addSmooth(Head, 64, Skin, sf::Color(132, 88, 60, 150), {{6, -100}, {11, -100.5}, {13, -98.5}, {9, -97.5}}, 0).shade = .2f;
-  m.addSmooth(Head, 64, Skin, sf::Color(80, 48, 34, 120), {{5, -96}, {10.5, -95.5}, {12.6, -92}, {9, -90}, {5, -92}}, 0).shade = .2f;
-  m.addSmooth(Head, 64, Skin, sf::Color(76, 46, 32, 110), {{-4, -91.5}, {4, -88.6}, {11, -87.2}, {6, -89.5}, {-2, -93}}, 0).shade = .2f;
-  // near eye: white, iris, pupil, highlight, lash line, lower lid
-  auto& eye = m.addSmooth(Head, 65, Flat, kWhiteEye, {{5.6, -102.6}, {7.6, -104.3}, {10.6, -104.4}, {12.6, -103}, {10.8, -101.4}, {7.6, -101.3}}, .45f, 4);
-  eye.tag = EyesOpen;
-  m.addEllipse(Head, 66, Gem, kIris, {9.9f, -102.85f}, 1.75f, 1.9f, 0, 0).tag = EyesOpen;
-  m.addEllipse(Head, 67, Flat, sf::Color(10, 8, 8), {10.1f, -102.85f}, .85f, .9f, 0, 0).tag = EyesOpen;
-  m.addEllipse(Head, 68, Flat, sf::Color(255, 255, 255), {10.6f, -103.6f}, .45f, .45f, 0, 0).tag = EyesOpen;
-  m.addStroke(Head, 69, Flat, kInk, {{5.2, -102.7}, {7.4, -104.7}, {10.6, -104.9}, {13.2, -103.2}}, 1.25f, .6f).tag = EyesOpen;
-  m.addStroke(Head, 66, Flat, sf::Color(80, 50, 35), {{7, -101.1}, {9, -100.9}, {11.4, -101.1}}, .4f, .3f);
-  m.addStroke(Head, 69, Flat, kInk, {{5.4, -102.6}, {9, -102}, {13, -102.7}}, .9f, .6f).tag = EyesClosed;
-  // far eye, partly hidden behind the nose bridge
-  m.addSmooth(Head, 65, Flat, kWhiteEye, {{15.3, -102.8}, {16.4, -103.9}, {17.2, -103.3}, {16.6, -102.2}}, .35f, 4).tag = EyesOpen;
-  m.addEllipse(Head, 66, Gem, kIris, {16.3f, -103}, .8f, .9f, 0, 0).tag = EyesOpen;
-  // eyebrows: calm and battle-focused
-  m.addStroke(Head, 70, Hair, kHair, {{4.6, -106.1}, {8.5, -107.6}, {13.6, -106.6}}, 2.5f, 1.3f).tag = BrowCalm;
-  m.addStroke(Head, 70, Hair, kHair, {{4.8, -106.8}, {9, -106.9}, {13.6, -105.2}}, 2.2f, 1.2f).tag = BrowAngry;
-  m.addStroke(Head, 70, Hair, kHair, {{15, -106.5}, {16.4, -106.6}, {17.7, -105.9}}, 1.3f, .7f);
-  // jawline, eyelid crease and laugh line give the face an adult, determined look
-  m.addStroke(Head, 66, Skin, sf::Color(70, 40, 28, 200), {{-3.5, -92}, {3, -88.6}, {9.5, -87}, {13.2, -87.8}}, .9f, .5f);
-  m.addStroke(Head, 69, Flat, sf::Color(60, 34, 24, 200), {{6.4, -104.9}, {9.4, -105.9}, {12.4, -104.9}}, .45f, .3f).tag = EyesOpen;
-  m.addStroke(Head, 66, Skin, sf::Color(74, 44, 30, 170), {{13.3, -96.2}, {12.6, -94.2}, {12.1, -92.4}}, .55f, .3f);
-  m.addStroke(Head, 66, Skin, sf::Color(130, 84, 60, 150), {{10, -100.2}, {12.8, -99.8}}, 1.2f, .6f);
-  // nose: bridge shadow, nostril, tip highlight
-  m.addStroke(Head, 66, Skin, sf::Color(76, 46, 32, 190), {{13.8, -103.4}, {15.4, -100.8}, {16.7, -98.5}}, .9f, .5f);
-  m.addEllipse(Head, 67, Flat, sf::Color(40, 22, 16), {15.3f, -96.3f}, .95f, .55f, 15, 0);
-  m.addEllipse(Head, 67, Skin, sf::Color(146, 100, 72, 160), {16.4f, -98.4f}, .9f, .7f, 0, 0).shade = .2f;
-  // mouth: closed (calm) and open (battle cry)
-  m.addEllipse(Head, 66, Skin, sf::Color(80, 44, 34), {14.2f, -93.8f}, 1.5f, .5f, 0, 0).tag = MouthClosed;
-  m.addEllipse(Head, 66, Skin, sf::Color(98, 58, 46), {14.f, -92.2f}, 1.8f, .85f, 0, 0).tag = MouthClosed;
-  m.addStroke(Head, 67, Flat, sf::Color(52, 28, 22), {{12.6, -93.1}, {14.2, -93}, {15.4, -93.2}}, .7f, .5f).tag = MouthClosed;
-  m.addEllipse(Head, 66, Flat, sf::Color(40, 14, 14), {14.2f, -92.5f}, 1.9f, 1.5f, 0, .3f).tag = MouthOpen;
-  m.addEllipse(Head, 67, Flat, sf::Color(235, 230, 220), {14.4f, -93.5f}, 1.4f, .45f, 0, 0).tag = MouthOpen;
-  // hair: a dark volume plus springy curls along the silhouette
-  m.addSmooth(Head, 72, Hair, kHair, {{14, -110}, {12.5, -115.5}, {7, -120.5}, {-1, -122.5}, {-9, -121}, {-14.5, -116},
-                                      {-15.5, -108}, {-13.5, -100}, {-9.5, -96.5}, {-7.5, -101}, {-4, -106}, {1, -109.5},
-                                      {7, -110.5}, {11, -109}}, .9f, 5);
-  const V2 curls[] = {{13, -111.5}, {10.5, -114.5}, {12.8, -116.4}, {8, -118.6}, {4, -121}, {0, -122.6}, {-4, -123.2},
-                      {-8, -122}, {-11.6, -119.5}, {-14.2, -115.8}, {-15.6, -111.4}, {-16, -106.6}, {-15, -102},
-                      {-12.6, -98.6}, {6, -122.6}, {1.6, -124.8}, {-3, -125.6}, {-7.6, -125}, {11.4, -119.6}, {15, -112.5},
-                      {9, -112.2}, {-11, -125.4}};
+  // neck, with the shadow under the jaw
+  m.addSmooth(Neck, 61, Skin, kSkin, {{-4.6, -73}, {7.2, -73}, {8.6, -80}, {9.2, -87}, {-1.6, -89}, {-5.6, -84}}, .9f);
+  m.addSmooth(Neck, 62, Skin, kSkinDark, {{2, -86.6}, {11, -85.4}, {9, -82.4}, {2.4, -83}}, 0).shade = .15f;
+  // skull and face: an oval with a firm jaw, the face turned towards the viewer
+  auto& face = m.addSmooth(Head, 63, Skin, kSkin,
+      {{-11.5, -98}, {-12.6, -108}, {-8, -116.5}, {1, -120}, {10, -117}, {15, -110}, {16.6, -103}, {16.2, -97},
+       {14.8, -92}, {12.6, -87.8}, {9.4, -84.6}, {5.4, -84.4}, {1, -86.5}, {-3, -90}, {-6, -93.5}, {-9.6, -94.8}}, 1.f, 6);
+  face.c1 = kSkinLight; face.gA = {-10, -100}; face.gB = {16, -100};
+  // ear with inner fold
+  m.addEllipse(Head, 64, Skin, kSkin, {-4.2f, -99}, 2.9f, 4.4f, -8, .6f);
+  m.addEllipse(Head, 65, Flat, sf::Color(70, 40, 28), {-3.9f, -99}, 1.4f, 2.6f, -8, 0);
+  m.addStroke(Head, 65, Skin, kSkinLight, {{-5.6, -102}, {-6.6, -99}, {-5.6, -96}}, .6f, .4f);
+  // sculpting: cheekbone light, hollow under it, jawline and chin
+  m.addSmooth(Head, 64, Skin, sf::Color(144, 96, 68, 150), {{9, -99.6}, {14.6, -100.2}, {15.8, -97.4}, {11, -96.8}}, 0).shade = .15f;
+  m.addSmooth(Head, 64, Skin, sf::Color(80, 48, 32, 125), {{2, -96}, {7, -95.2}, {9, -90.4}, {4.4, -88.2}, {.4, -91}}, 0).shade = .15f;
+  m.addStroke(Head, 65, Skin, sf::Color(66, 38, 26, 210), {{-6, -93.6}, {-1, -88.8}, {5, -85.6}, {10.2, -85.4}}, 1.1f, .5f);
+  m.addEllipse(Head, 65, Skin, sf::Color(146, 98, 70, 140), {10.f, -86.7f}, 1.7f, .9f, 0, 0).shade = .1f;
+  // nose: a sculpted wedge with bridge light and nostril
+  m.addSmooth(Head, 67, Skin, sf::Color(124, 80, 54), {{14.6, -104}, {16.3, -100.6}, {18.6, -97.2}, {17.8, -95.6}, {15.6, -95.4}, {14.2, -96.6}}, .45f, 4);
+  m.addStroke(Head, 68, Skin, sf::Color(158, 112, 82, 170), {{14.9, -103}, {16.1, -100.6}, {17.2, -98.4}}, .8f, .4f);
+  m.addEllipse(Head, 68, Flat, sf::Color(38, 20, 14), {15.7f, -96.3f}, 1.f, .55f, 12, 0);
+  // near eye (larger): white, iris, pupil, two highlights, thick lash line and eyelid crease
+  m.addSmooth(Head, 66, Flat, kWhiteEye, {{3.4, -102.8}, {5.4, -104.6}, {8.4, -104.8}, {10, -103.2}, {8.6, -101.4}, {5.4, -101.2}}, .35f, 5).tag = EyesOpen;
+  m.addEllipse(Head, 67, Gem, kIris, {7.f, -102.9f}, 1.95f, 2.1f, 0, 0).tag = EyesOpen;
+  m.addEllipse(Head, 68, Flat, sf::Color(14, 8, 6), {7.15f, -102.9f}, .9f, 1.f, 0, 0).tag = EyesOpen;
+  m.addEllipse(Head, 69, Flat, sf::Color(255, 255, 255), {7.7f, -103.8f}, .55f, .55f, 0, 0).tag = EyesOpen;
+  m.addEllipse(Head, 69, Flat, sf::Color(255, 255, 255, 200), {6.3f, -102.2f}, .25f, .25f, 0, 0).tag = EyesOpen;
+  m.addStroke(Head, 70, Flat, kInk, {{3, -102.6}, {5.2, -105.1}, {8.4, -105.3}, {10.6, -103.4}, {11.2, -103.9}}, 1.5f, .5f).tag = EyesOpen;
+  m.addStroke(Head, 67, Flat, sf::Color(92, 56, 40), {{4.8, -101}, {6.8, -100.6}, {8.6, -100.9}}, .45f, .3f);
+  m.addStroke(Head, 70, Flat, sf::Color(64, 38, 26, 220), {{4.4, -105.7}, {7.6, -106.7}, {10.2, -105.7}}, .5f, .3f);
+  m.addStroke(Head, 70, Flat, kInk, {{3.2, -102.6}, {6.8, -101.8}, {10.4, -102.6}}, 1.1f, .6f).tag = EyesClosed;
+  // far eye (foreshortened)
+  m.addSmooth(Head, 66, Flat, kWhiteEye, {{12.2, -102.9}, {13.4, -104.4}, {15.2, -104.2}, {15.8, -103}, {14.9, -101.7}, {13, -101.6}}, .3f, 5).tag = EyesOpen;
+  m.addEllipse(Head, 67, Gem, kIris, {14.2f, -102.9f}, 1.45f, 1.9f, 0, 0).tag = EyesOpen;
+  m.addEllipse(Head, 68, Flat, sf::Color(14, 8, 6), {14.3f, -102.9f}, .7f, .9f, 0, 0).tag = EyesOpen;
+  m.addEllipse(Head, 69, Flat, sf::Color(255, 255, 255), {14.7f, -103.7f}, .4f, .4f, 0, 0).tag = EyesOpen;
+  m.addStroke(Head, 70, Flat, kInk, {{12, -102.8}, {13.4, -104.9}, {15.4, -104.7}, {16.1, -103.3}}, 1.25f, .5f).tag = EyesOpen;
+  m.addStroke(Head, 70, Flat, kInk, {{12.2, -102.8}, {14, -102.1}, {15.8, -102.8}}, .9f, .5f).tag = EyesClosed;
+  // brows: thick, calm or battle-focused
+  m.addStroke(Head, 71, Hair, kHair, {{2.4, -106.6}, {6, -108.3}, {10.2, -107.6}}, 2.7f, 1.4f).tag = BrowCalm;
+  m.addStroke(Head, 71, Hair, kHair, {{12.4, -107.6}, {14.8, -108}, {16.6, -107}}, 2.f, 1.f).tag = BrowCalm;
+  m.addStroke(Head, 71, Hair, kHair, {{2.6, -107.4}, {6.4, -107.6}, {10.4, -106}}, 2.8f, 1.5f).tag = BrowAngry;
+  m.addStroke(Head, 71, Hair, kHair, {{12.4, -106.4}, {14.8, -107.6}, {16.6, -107.4}}, 2.1f, 1.f).tag = BrowAngry;
+  // lips: closed (calm) or open (battle cry)
+  m.addSmooth(Head, 66, Skin, sf::Color(88, 46, 36), {{8.8, -90.8}, {10.6, -91.8}, {11.7, -91.4}, {12.8, -91.8}, {14.3, -90.9}, {11.6, -90.4}}, 0, 4).tag = MouthClosed;
+  m.addSmooth(Head, 66, Skin, sf::Color(106, 62, 48), {{9.4, -90.4}, {14, -90.5}, {13, -89.1}, {10.6, -89.1}}, 0, 4).tag = MouthClosed;
+  m.addStroke(Head, 67, Flat, sf::Color(46, 22, 18), {{8.8, -90.7}, {11.6, -90.35}, {14.3, -90.8}}, .6f, .4f).tag = MouthClosed;
+  m.addEllipse(Head, 67, Skin, sf::Color(150, 100, 82, 150), {11.6f, -89.6f}, 1.1f, .35f, 0, 0).tag = MouthClosed;
+  m.addSmooth(Head, 66, Flat, sf::Color(40, 12, 12), {{9, -91}, {14.2, -91}, {13.3, -87.9}, {10.2, -87.9}}, .3f, 4).tag = MouthOpen;
+  m.addSmooth(Head, 67, Flat, sf::Color(238, 234, 226), {{9.6, -90.8}, {13.6, -90.8}, {13.3, -89.9}, {9.9, -89.9}}, 0, 2).tag = MouthOpen;
+  // hair: a high top of tight curls with a short side and sideburn
+  m.addSmooth(Head, 72, Hair, kHair, {{15.8, -110.5}, {16.6, -116}, {13, -123}, {6, -127.5}, {-2, -128.5}, {-9.5, -126}, {-14.5, -120},
+                                      {-16, -111}, {-14.6, -102}, {-11.5, -96.5}, {-9.6, -100.5}, {-7.5, -106}, {-3, -109.5},
+                                      {3, -111.5}, {9, -112.5}, {13.4, -111.8}}, 1.f, 5);
   int k = 0;
-  for (V2 c : curls) {
-    float r = 2.3f + float((k * 37) % 11) / 10.f;
-    auto& cs = m.addEllipse(Head, 73, Hair, k % 3 == 0 ? sf::Color(30, 24, 22) : kHair, c, r, r * .85f, float(k * 47 % 180), .55f);
+  for (float a = -20; a <= 210; a += 9.5f) {
+    float rad = a * DEG;
+    V2 c{1.f + std::cos(rad) * 16.4f, -113.f - std::sin(rad) * 14.8f};
+    float r = 2.5f + float((k * 37) % 13) / 10.f;
+    auto& cs = m.addEllipse(Head, 74, Hair, k % 3 ? kHair : sf::Color(30, 24, 22), c, r, r * .9f, float(k * 41 % 180), .55f);
     cs.bounce = .5f + float(k % 4) * .15f;
-    if (k % 2 == 0) {
-      auto& hi = m.addStroke(Head, 74, Hair, kHairHi, {c + V2{-r * .6f, -r * .2f}, c + V2{0, -r * .7f}, c + V2{r * .5f, -r * .3f}}, .6f, .3f);
-      hi.bounce = cs.bounce;
-    }
+    auto& hi = m.addStroke(Head, 75, Hair, kHairHi, {c + V2{-r * .55f, -r * .15f}, c + V2{-r * .1f, -r * .65f}, c + V2{r * .45f, -r * .35f}, c + V2{r * .2f, r * .1f}}, .55f, .25f);
+    hi.bounce = cs.bounce;
     k++;
+  }
+  for (V2 c : {V2{1, -121}, V2{-5, -122}, V2{7, -120}, V2{-10, -117}, V2{12, -116}, V2{-2, -116}, V2{5, -114.6}}) {
+    auto& cs = m.addEllipse(Head, 74, Hair, sf::Color(28, 22, 20), c, 3.f, 2.7f, float(k++ * 53 % 180), .5f);
+    cs.bounce = .7f;
+  }
+  for (V2 c : {V2{14, -111}, V2{10.6, -112.2}, V2{7, -112.6}}) {   // curls falling over the forehead
+    auto& cs = m.addEllipse(Head, 76, Hair, kHair, c, 2.1f, 2.6f, 20, .5f);
+    cs.bounce = 1.f;
   }
 }
 
 // ---------------------------------------------------------------- torso
 void torso(CharacterModel& m) {
   // hips and trousers
-  m.addSmooth(Spine, 30, Cloth, kTrouser, {{-10, 3}, {-11, -12}, {-10.5, -30}, {10.2, -30}, {10.8, -14}, {10.2, 3}, {0, 6}}, .9f);
-  // pouch on the back hip
-  m.addSmooth(Spine, 34, Leather, kLeather, {{-12.4, -24}, {-6, -24}, {-6.4, -13.5}, {-12, -14}}, .7f);
-  m.addSmooth(Spine, 35, Leather, dark(kLeather, .8f), {{-12.6, -24.4}, {-5.8, -24.4}, {-6.6, -19}, {-12.2, -19.4}}, .5f);
-  m.addEllipse(Spine, 36, Gold, kGold, {-9.3f, -19.6f}, .9f, .9f, 0, .3f);
-  // doublet, with a slight gradient towards the waist
+  m.addSmooth(Spine, 30, Cloth, kTrouser, {{-10.5, 4}, {-11.5, -12}, {-10, -30}, {10, -30}, {11.5, -12}, {10.5, 4}, {0, 7}}, 1.f);
+  // pouch at the hip
+  m.addSmooth(Spine, 33, Leather, kLeather, {{8.6, -27}, {13.4, -26.6}, {13.6, -16.4}, {9, -16.6}}, .7f, 2);
+  m.addSmooth(Spine, 34, Leather, dark(kLeather, .8f), {{8.4, -27.4}, {13.6, -27}, {13.4, -22.4}, {8.8, -22.6}}, .5f, 2);
+  m.addEllipse(Spine, 34, Gold, kGold, {11.f, -22.8f}, .9f, .9f, 0, .3f);
+  // doublet: broad chest, narrow waist, turned three-quarters to the viewer
   auto& doublet = m.addSmooth(Chest, 40, Cloth, kNavy,
-      {{-10, -29}, {-11.5, -46}, {-12, -60}, {-9, -71}, {-3, -74.5}, {5, -75}, {11, -69}, {13.5, -60}, {13, -48}, {10.6, -36}, {10.2, -29}}, .9f);
-  doublet.c1 = kNavyDeep; doublet.gA = {0, -75}; doublet.gB = {0, -29};
-  // shirt opening and high white collar
-  m.addSmooth(Chest, 41, Cloth, kShirt, {{4.5, -73.5}, {9.4, -73}, {7.4, -65.5}}, .4f);
-  m.addSmooth(Chest, 44, Cloth, kShirt, {{2, -74}, {3.8, -79.6}, {9.6, -77.8}, {10.2, -73}, {6, -72}}, .6f);
-  m.addStroke(Chest, 45, Cloth, kShirtShade, {{3.5, -75.5}, {6.5, -76.6}, {9.2, -75.6}}, .5f, .3f);
-  // gold trim down the front edge and a vertical ornament with small diamonds
-  m.addStroke(Chest, 42, Gold, kGold, {{10.2, -31}, {12.9, -48}, {13.4, -60}, {10.6, -69}, {6, -73.2}}, 1.2f, 1.f);
-  m.addStroke(Chest, 42, Gold, kGold, {{11, -36}, {11.8, -48}, {12.4, -62}}, .7f, .6f);
-  for (V2 d : {V2{11.6f, -44}, V2{12.2f, -54}})
-    m.add(Chest, 43, Gold, kGold, {d + V2{0, -2.2f}, d + V2{1.3f, 0}, d + V2{0, 2.2f}, d + V2{-1.3f, 0}}, .3f);
-  // crossed leather straps with rivets and the medallion where they meet
-  m.addStroke(Chest, 43, Leather, kLeather, {{6, -72}, {-2, -52}, {-10, -33}}, 3.4f, 3.2f, .5f);
-  m.addStroke(Chest, 43, Leather, dark(kLeather, .9f), {{-9, -70}, {1, -54}, {11, -38}}, 3.2f, 3.f, .5f);
-  for (float t : {.15f, .3f, .7f, .85f}) {
-    m.addEllipse(Chest, 44, Gold, kGold, lerp(V2{6, -72}, V2{-10, -33}, t), .6f, .6f, 0, 0);
-    m.addEllipse(Chest, 44, Gold, kGold, lerp(V2{-9, -70}, V2{11, -38}, t), .6f, .6f, 0, 0);
+      {{-9.5, -30}, {-11.5, -44}, {-12.8, -58}, {-12, -68}, {-7, -74}, {0, -76}, {8, -75}, {12.5, -70}, {15.2, -61},
+       {15, -50}, {12.5, -38}, {10.5, -30}}, 1.f);
+  doublet.c1 = kNavyDeep; doublet.gA = {0, -76}; doublet.gB = {0, -30};
+  // the placket down the centre line: lighter panel framed by gold trims and diamond ornaments
+  m.addSmooth(Chest, 41, Cloth, sf::Color(40, 52, 104), {{2.8, -66}, {7.4, -66}, {7.6, -31}, {2.6, -31}}, 0, 2);
+  m.addStroke(Chest, 42, Gold, kGold, {{2.8, -66}, {2.6, -48}, {2.6, -31}}, 1.f, 1.f);
+  m.addStroke(Chest, 42, Gold, kGold, {{7.4, -66}, {7.6, -48}, {7.6, -31}}, 1.f, 1.f);
+  for (float y : {-60.f, -44.f, -37.f})
+    m.add(Chest, 43, Gold, kGold, {{5.1f, y - 2.4f}, {6.5f, y}, {5.1f, y + 2.4f}, {3.7f, y}}, .3f);
+  m.addStroke(Chest, 41, Cloth, kNavyDeep, {{7.5, -60}, {11.5, -58.6}, {14.6, -59.6}}, .8f, .4f);
+  // white shirt: open collar and a V at the throat
+  m.addSmooth(Chest, 44, Cloth, kShirt, {{2.6, -74}, {7.4, -74}, {5, -66.4}}, .4f, 2);
+  m.addSmooth(Chest, 45, Cloth, kShirt, {{-1, -74}, {3, -81.6}, {5, -74.5}}, .6f, 3);
+  m.addSmooth(Chest, 45, Cloth, kShirt, {{5, -74.5}, {9.6, -80.4}, {10.6, -73.8}}, .6f, 3);
+  m.addStroke(Chest, 46, Cloth, kShirtShade, {{1.2, -76}, {3.4, -79}}, .5f, .3f);
+  // crossed leather straps with rivets, and the gold medallion where they meet
+  m.addStroke(Chest, 44, Leather, kLeather, {{12, -68}, {1.4, -52.4}, {-9, -37}}, 3.8f, 3.6f, .55f);
+  m.addStroke(Chest, 44, Leather, dark(kLeather, .88f), {{-10, -68}, {1.4, -52.4}, {12, -38}}, 3.6f, 3.4f, .55f);
+  for (float t : {.18f, .34f, .66f, .82f}) {
+    m.addEllipse(Chest, 45, Gold, kGold, lerp(V2{12, -68}, V2{-9, -37}, t), .65f, .65f, 0, 0);
+    m.addEllipse(Chest, 45, Gold, kGold, lerp(V2{-10, -68}, V2{12, -38}, t), .65f, .65f, 0, 0);
   }
-  m.addEllipse(Chest, 45, Gold, kGold, {-.4f, -56.3f}, 3.4f, 3.4f, 0, .6f);
-  m.addEllipse(Chest, 46, Gold, dark(kGold, .75f), {-.4f, -56.3f}, 2.4f, 2.4f, 0, 0);
-  m.addEllipse(Chest, 47, Gem, kGem, {-.4f, -56.3f}, 1.5f, 1.5f, 0, 0);
-  // belt and ornate buckle
-  m.addSmooth(Spine, 36, Leather, kLeather, {{-11.4, -23.8}, {11.2, -24.4}, {11.3, -30.6}, {-11.2, -30.2}}, .7f, 2);
-  for (int i = 0; i < 4; i++) m.addEllipse(Spine, 37, Gold, kGold, {-8.f + i * 4.f, -27.3f}, .7f, .7f, 0, 0);
-  m.add(Spine, 38, Gold, kGold, {{7.6, -27.4}, {10.6, -31.6}, {13.6, -27.4}, {10.6, -23.2}}, .6f);
-  m.addEllipse(Spine, 39, Gem, kGem, {10.6f, -27.4f}, 1.2f, 1.2f, 0, 0);
+  m.addEllipse(Chest, 46, Gold, kGold, {1.4f, -52.4f}, 3.8f, 3.8f, 0, .7f);
+  m.addEllipse(Chest, 47, Gold, dark(kGold, .72f), {1.4f, -52.4f}, 2.7f, 2.7f, 0, 0);
+  m.addEllipse(Chest, 48, Gem, kGem, {1.4f, -52.4f}, 1.7f, 1.7f, 0, 0);
+  // belt with studs and an ornate buckle on the centre line
+  m.addSmooth(Spine, 35, Leather, kLeather, {{-11, -27.5}, {11.5, -28.5}, {11.5, -34}, {-10.6, -33.4}}, .8f, 2);
+  for (int i = 0; i < 4; i++) m.addEllipse(Spine, 36, Gold, kGold, {-8.f + i * 3.f, -30.6f}, .7f, .7f, 0, 0);
+  m.addSmooth(Spine, 37, Gold, kGold, {{1.2, -31}, {4.5, -35.4}, {7.8, -31}, {4.5, -26.6}}, .7f, 4);
+  m.addEllipse(Spine, 38, Gem, kGem, {4.5f, -31.f}, 1.3f, 1.3f, 0, 0);
 }
 
-// ---------------------------------------------------------------- cape (shoulder mantle + cloth)
+// ---------------------------------------------------------------- cloak: shoulder mantle, front drape, cloth cape
 void cape(CharacterModel& m) {
-  auto& mantle = m.addSmooth(Chest, 76, Silk, kRoyal,
-      {{-14.5, -57}, {-15.5, -70}, {-10, -78.5}, {-2, -81}, {5, -79.5}, {9.2, -75.5}, {8, -70.5}, {4, -68.6},
-       {-2, -69.6}, {-8, -66}, {-11.2, -58}}, .9f);
-  mantle.c1 = sf::Color(26, 50, 150); mantle.gA = {0, -81}; mantle.gB = {-12, -57};
-  m.addSmooth(Chest, 77, Silk, kLining, {{2, -78.6}, {7.4, -76.4}, {5.4, -72.2}, {1, -74.2}}, .4f);
-  m.addStroke(Chest, 77, Gold, kGold, {{-14.6, -58}, {-11.4, -58.4}, {-8, -66.2}, {-2, -69.8}, {4, -68.8}, {8, -70.6}}, .9f, .9f);
-  m.addEllipse(Chest, 78, Gold, kGold, {6.4f, -71.4f}, 2.6f, 2.6f, 0, .5f);
-  m.addEllipse(Chest, 79, Gem, kGem, {6.4f, -71.4f}, 1.3f, 1.3f, 0, 0);
+  auto& mantle = m.addSmooth(Chest, 58, Silk, kRoyal,
+      {{-15, -55}, {-16.5, -66}, {-12, -76}, {-4, -80.5}, {5, -81}, {12, -78}, {16.5, -71}, {16, -63}, {12.5, -66},
+       {8, -71.5}, {1, -72.5}, {-6, -70.5}, {-11, -62}, {-12.5, -54}}, 1.f);
+  mantle.c1 = kRoyalDeep; mantle.gA = {0, -81}; mantle.gB = {0, -55};
+  m.addSmooth(Chest, 59, Silk, kLining, {{-1, -78.4}, {6, -78.6}, {8.6, -74}, {1, -73.8}}, .4f, 3);
+  m.addStroke(Chest, 59, Gold, kGold, {{-15, -55.6}, {-12.4, -54.6}, {-11, -62}, {-6, -70.5}, {1, -72.5}, {8, -71.5}, {12.5, -66}, {16, -63.4}}, 1.f, 1.f);
+  m.addStroke(Chest, 59, Silk, sf::Color(70, 110, 230), {{-10, -76}, {-2, -79.4}, {6, -79.8}}, .8f, .4f);
+  m.addEllipse(Chest, 60, Gold, kGold, {12.6f, -69.5f}, 2.9f, 2.9f, 0, .6f);
+  m.addEllipse(Chest, 60, Gem, kGem, {12.6f, -69.5f}, 1.4f, 1.4f, 0, 0);
+  m.addEllipse(Chest, 60, Gold, kGold, {-10.4f, -66.6f}, 2.2f, 2.2f, 0, .5f);
+  // the part of the cloak that falls from the near shoulder behind the sword arm
+  auto& drape = m.addSmooth(Chest, 78, Silk, kRoyal, {{13, -70}, {17.4, -62}, {18.4, -40}, {16.4, -18}, {12.4, -5}, {9.4, -12}, {11.2, -36}, {11.6, -58}}, 1.f, 5);
+  drape.c1 = kRoyalDeep; drape.gA = {14, -70}; drape.gB = {14, -5};
+  m.addStroke(Chest, 79, Gold, kGold, {{11.6, -58}, {11.2, -36}, {9.6, -12}, {12.4, -5.6}}, .9f, .9f);
   ClothDef c;
   c.bone = Chest; c.layer = 2;
-  c.anchors = {{2, -80}, {-3, -80.5}, {-8, -78.5}, {-12.4, -74.5}, {-15.6, -68}, {-17, -60}};
-  c.rows = 10; c.rowLen = 18.f;
-  c.lengths = {1.f, 1.03f, .97f, 1.05f, .95f, 1.02f};
-  c.outer = kRoyal; c.inner = kLining; c.trim = kGold; c.spread = 3.2f;
+  c.anchors = {{-2, -80}, {-7, -78.5}, {-11.5, -75}, {-14.6, -69}, {-16.2, -62}, {-16.6, -55}};
+  c.rows = 11; c.rowLen = 16.5f;
+  c.lengths = {1.f, 1.04f, .96f, 1.06f, .94f, 1.02f};
+  c.outer = kRoyal; c.inner = kLining; c.trim = kGold; c.spread = 3.4f;
   m.cloths.push_back(c);
 }
 
 // ---------------------------------------------------------------- arms
-void arm(CharacterModel& m, Bone up, Bone fore, Bone hand, float x0, int L, float k) {
+void arm(CharacterModel& m, Bone up, Bone fore, Bone hand, float cx, int L, float k) {
   auto D = [&](sf::Color c) { return dark(c, k); };
-  // puffed white shirt sleeve with two fold lines
-  m.addSmooth(up, L + 1, Cloth, D(kShirt), shift({{-5, -66}, {-6.6, -52}, {-5.6, -36}, {-4.2, -24}, {3.8, -23}, {5.2, -36}, {6.2, -52}, {5, -66}, {0, -69}}, {x0, 0}), .8f);
-  m.addStroke(up, L + 2, Cloth, D(kShirtShade), shift({{-3.5, -55}, {-2.6, -44}, {-3.2, -33}}, {x0, 0}), .7f, .3f);
-  m.addStroke(up, L + 2, Cloth, D(kShirtShade), shift({{2.4, -50}, {3.2, -40}, {2.4, -30}}, {x0, 0}), .6f, .3f);
-  // steel pauldron in two plates with gold trim
-  m.addSmooth(up, L + 3, Steel, D(kSteelNavy), shift({{-7.5, -62}, {6.5, -62.5}, {6, -55.6}, {-7, -55.6}}, {x0, 0}), .7f, 2);
-  m.addSmooth(up, L + 4, Steel, D(kSteelNavy), shift({{-8, -70}, {-1, -73.6}, {6.2, -70}, {7.2, -62}, {-.5, -59.4}, {-8.2, -62}}, {x0, 0}), .8f);
-  m.addStroke(up, L + 5, Gold, D(kGold), shift({{-8.2, -62}, {-1, -59.4}, {7.2, -62}}, {x0, 0}), 1.1f, 1.1f);
-  m.addStroke(up, L + 5, Gold, D(kGold), shift({{-7, -56}, {-.5, -54.6}, {6, -56}}, {x0, 0}), .8f, .8f);
-  // forearm: shirt cuff, steel vambrace with gold bands and a diamond ornament
-  m.addSmooth(fore, L + 1, Cloth, D(kShirt), shift({{-5.6, -24}, {4.6, -24}, {5, -16.6}, {-5.4, -16.6}}, {x0, 0}), .6f);
-  m.addSmooth(fore, L + 2, Steel, D(sf::Color(44, 52, 86)), shift({{-5, -17}, {4.6, -17.6}, {4.1, 4}, {3.2, 15}, {-4, 15}, {-4.7, 4}}, {x0, 0}), .8f);
-  m.addStroke(fore, L + 3, Gold, D(kGold), shift({{-5, -15.6}, {0, -16.4}, {4.6, -16}}, {x0, 0}), 1.3f, 1.3f);
-  m.addStroke(fore, L + 3, Gold, D(kGold), shift({{-4, 13.6}, {0, 13.2}, {3.4, 13.6}}, {x0, 0}), 1.2f, 1.2f);
-  m.add(fore, L + 3, Gold, D(kGold), shift({{-.3, -5}, {2, -1}, {-.3, 3}, {-2.6, -1}}, {x0, 0}), .4f);
-  m.addStroke(fore, L + 3, Steel, D(sf::Color(120, 130, 168)), shift({{2.8, -12}, {2.6, 0}, {2.2, 10}}, {x0, 0}), .7f, .4f);
-  // gloved fist with thumb and knuckle line
-  m.addSmooth(hand, L + 5, Leather, D(kGlove), shift({{-4.6, 18}, {3.8, 18}, {5.6, 23}, {5, 30}, {2, 33.6}, {-3.6, 33}, {-5.2, 27}}, {x0, 0}), .7f);
-  m.addStroke(hand, L + 6, Leather, D(sf::Color(36, 24, 18)), shift({{3.4, 23.5}, {3.8, 27.5}, {3.2, 31}}, {x0, 0}), .7f, .5f);
-  m.addSmooth(hand, L + 6, Leather, D(kGlove), shift({{1.8, 19.6}, {6.2, 21.8}, {6.2, 25.8}, {3, 25}}, {x0, 0}), .5f);
+  auto S = [&](std::vector<V2> p) { return shift(std::move(p), {cx, 0}); };
+  // full white shirt sleeve with folds
+  m.addSmooth(up, L, Cloth, D(kShirt), S({{-6.5, -66}, {-8, -52}, {-6.8, -36}, {-5, -23.5}, {4.6, -22.5}, {6.4, -36}, {7.4, -52}, {6.2, -66}, {0, -70}}), 1.f);
+  m.addStroke(up, L + 1, Cloth, D(kShirtShade), S({{-4.4, -50}, {-3.6, -40}, {-4.2, -30}}), .8f, .3f);
+  m.addStroke(up, L + 1, Cloth, D(kShirtShade), S({{3.2, -46}, {4, -36}, {3, -27}}), .7f, .3f);
+  // forearm: shirt cuff, vambrace with gold bands, filigree and a steel highlight
+  m.addSmooth(fore, L + 1, Cloth, D(kShirt), S({{-6, -24}, {5.6, -24}, {6, -16.4}, {-6.4, -16.4}}), .7f, 2);
+  m.addSmooth(fore, L + 2, Steel, D(kSteelNavy), S({{-5.6, -16.8}, {5.4, -17.4}, {4.8, 4}, {3.8, 15.6}, {-4.4, 15.6}, {-5.4, 4}}), .9f);
+  m.addStroke(fore, L + 3, Gold, D(kGold), S({{-5.6, -15.4}, {0, -16.4}, {5.2, -15.8}}), 1.5f, 1.5f);
+  m.addStroke(fore, L + 3, Gold, D(kGold), S({{-4.4, 14.2}, {0, 13.6}, {3.8, 14.2}}), 1.4f, 1.4f);
+  m.addStroke(fore, L + 3, Gold, D(kGold), S({{-3.6, -10}, {0, -2}, {3.4, -10}}), .8f, .8f);
+  m.addStroke(fore, L + 3, Gold, D(kGold), S({{-3.2, 2}, {0, 9}, {3, 2}}), .7f, .7f);
+  m.addStroke(fore, L + 3, Steel, D(sf::Color(150, 166, 210)), S({{3.2, -12}, {3, 0}, {2.6, 11}}), .8f, .4f);
+  // gloved fist: palm, finger lines and thumb
+  m.addSmooth(hand, L + 4, Leather, D(kGlove), S({{-5.4, 17.6}, {4.8, 17.6}, {6.6, 23.4}, {6, 30.8}, {2.4, 34.8}, {-4.2, 34.2}, {-6, 27.6}}), .9f);
+  for (float y : {24.f, 27.6f, 31.f}) m.addStroke(hand, L + 5, Leather, D(sf::Color(34, 22, 16)), S({{5.8f, y}, {2.f, y + .6f}}), .55f, .4f);
+  m.addSmooth(hand, L + 5, Leather, D(kGlove), S({{2, 19.2}, {7.2, 21.6}, {7, 26.4}, {3.2, 25.6}}), .6f, 3);
+  // pauldron: three overlapping steel plates with gold trim and rivets
+  m.addSmooth(up, L + 6, Steel, D(kSteelNavy), S({{-7.6, -57.6}, {7.6, -57.8}, {7, -52.4}, {-7, -52.2}}), .8f, 2);
+  m.addStroke(up, L + 7, Gold, D(kGold), S({{-7, -52.6}, {0, -51.8}, {7, -52.8}}), .9f, .9f);
+  m.addSmooth(up, L + 7, Steel, D(kSteelNavy), S({{-8.5, -63.5}, {8.6, -63.8}, {8, -57.6}, {-8, -57.4}}), .8f, 2);
+  m.addStroke(up, L + 8, Gold, D(kGold), S({{-8, -57.8}, {0, -57}, {8, -58}}), 1.f, 1.f);
+  m.addSmooth(up, L + 8, Steel, D(kSteelNavy), S({{-9, -70}, {-1, -75}, {8, -71.5}, {9, -63.5}, {0, -61}, {-9, -63.5}}), .9f);
+  m.addStroke(up, L + 9, Gold, D(kGold), S({{-9, -63.5}, {0, -61}, {9, -63.5}}), 1.2f, 1.2f);
+  m.addStroke(up, L + 9, Steel, D(sf::Color(160, 176, 220)), S({{-4, -71.6}, {1, -73}, {5.6, -71}}), .8f, .4f);
+  for (float x : {-6.f, 0.f, 6.f}) m.addEllipse(up, L + 9, Gold, D(kGold), {cx + x, -66.f}, .55f, .55f, 0, 0);
 }
 
 // ---------------------------------------------------------------- legs
-void leg(CharacterModel& m, Bone thigh, Bone shin, Bone foot, float x0, int L, float k) {
+void leg(CharacterModel& m, Bone thigh, Bone shin, Bone foot, float cx, int L, float k) {
   auto D = [&](sf::Color c) { return dark(c, k); };
-  m.addSmooth(thigh, L, Cloth, D(kTrouser), shift({{-9, 0}, {-9.6, 18}, {-8, 40}, {-6.5, 56}, {6.5, 57}, {8.2, 40}, {9.2, 18}, {8.6, 0}}, {x0, 0}), .9f);
-  m.addStroke(thigh, L + 1, Cloth, D(kNavyDeep), shift({{-4, 14}, {-2.4, 30}, {-3, 44}}, {x0, 0}), .7f, .3f);
-  // armoured greave and boot
-  m.addSmooth(shin, L + 1, Gold, D(sf::Color(150, 104, 48)), shift({{-6.2, 58}, {7.2, 58}, {8.2, 72}, {7.2, 92}, {6.6, 108}, {-5.6, 108}, {-6.6, 92}, {-7.2, 72}}, {x0, 0}), .9f);
-  m.addStroke(shin, L + 2, Gold, D(kGold), shift({{7.2, 60}, {7.6, 80}, {6.8, 106}}, {x0, 0}), 1.3f, 1.f);
-  m.addStroke(shin, L + 2, Gold, D(kGold), shift({{-6.4, 61.2}, {0, 60.4}, {7.6, 61.2}}, {x0, 0}), 2.f, 2.f);
-  m.addStroke(shin, L + 2, Gold, D(kGold), shift({{-5, 78}, {1, 84.5}, {7, 78}}, {x0, 0}), 1.f, 1.f);
-  m.addStroke(shin, L + 2, Gold, D(kGold), shift({{-5.2, 90}, {1, 96}, {6.8, 90}}, {x0, 0}), .8f, .8f);
-  // pointed knee cop
-  m.addSmooth(shin, L + 3, Gold, D(kGold), shift({{-2, 50}, {6, 48.6}, {11.4, 55}, {7, 62}, {-1, 61}}, {x0, 0}), .8f, 4);
-  m.addEllipse(shin, L + 4, Gem, D(kGem), {x0 + 5.f, 55.3f}, 1.1f, 1.1f, 0, 0);
-  // shoe with sole and gold toe cap
-  m.addSmooth(foot, L + 3, Leather, D(kBoot), shift({{-6, 104}, {6, 104}, {9, 108}, {18, 113}, {21, 117.6}, {20, 120}, {-6, 120}, {-7, 113}}, {x0, 0}), .9f, 4);
-  m.addStroke(foot, L + 4, Leather, D(sf::Color(22, 14, 12)), shift({{-6, 119.4}, {8, 119.6}, {20, 119.4}}, {x0, 0}), 1.4f, 1.2f);
-  m.addSmooth(foot, L + 4, Gold, D(kGold), shift({{15, 114}, {20.6, 117.4}, {20, 119.4}, {14, 119}}, {x0, 0}), .4f, 3);
-  m.addStroke(foot, L + 4, Gold, D(kGold), shift({{-6.2, 106}, {0, 105}, {7, 106.6}}, {x0, 0}), 1.4f, 1.4f);
+  auto S = [&](std::vector<V2> p) { return shift(std::move(p), {cx, 0}); };
+  m.addSmooth(thigh, L, Cloth, D(kTrouser), S({{-9.8, 0}, {-10.4, 16}, {-8.6, 38}, {-7, 56}, {7, 57}, {8.8, 38}, {10, 16}, {9.6, 0}}), 1.f);
+  m.addStroke(thigh, L + 1, Cloth, D(kNavyDeep), S({{-4.6, 12}, {-3, 28}, {-3.6, 44}}), .8f, .3f);
+  m.addStroke(thigh, L + 1, Cloth, D(kNavyDeep), S({{4, 30}, {5, 42}}), .6f, .3f);
+  // knee-high leather boot with a bronze shin plate
+  m.addSmooth(shin, L + 1, Leather, D(kBoot), S({{-6.6, 60}, {7.2, 60}, {8, 74}, {7.2, 94}, {6.8, 110}, {-6, 110}, {-6.8, 94}, {-7.4, 74}}), 1.f);
+  m.addSmooth(shin, L + 2, Gold, D(kBronze), S({{.5, 62}, {7.8, 61.5}, {8.6, 74}, {7.6, 92}, {6.6, 104}, {1.6, 102}, {1, 86}, {.4, 72}}), .7f);
+  m.addStroke(shin, L + 3, Gold, D(kGold), S({{.6, 63}, {.5, 80}, {1.4, 101}}), .9f, .8f);
+  m.addStroke(shin, L + 3, Gold, D(kGold), S({{7.8, 62}, {8.4, 78}, {6.8, 103}}), .9f, .8f);
+  m.addStroke(shin, L + 3, Gold, D(kGold), S({{1.6, 78}, {4.6, 84}, {7.8, 78}}), .8f, .8f);
+  m.addSmooth(shin, L + 2, Leather, D(dark(kBoot, .8f)), S({{-7, 59}, {8, 58.6}, {8.4, 63.4}, {-7.2, 63.8}}), .6f, 2);
+  // pointed knee cop with a gem
+  m.addSmooth(shin, L + 4, Gold, D(kGold), S({{-1, 50.5}, {6, 49}, {10.6, 54.6}, {6.6, 61.6}, {0, 60.8}}), .8f, 4);
+  m.addEllipse(shin, L + 5, Gem, D(kGem), {cx + 5.2f, 55.4f}, 1.15f, 1.15f, 0, 0);
+  // shoe with a sole, heel and gold buckle strap
+  m.addSmooth(foot, L + 3, Leather, D(kBoot), S({{-6.4, 104}, {6.6, 104}, {10, 108}, {19, 112.6}, {22, 117.4}, {21, 120}, {-6.4, 120}, {-7.4, 113}}), 1.f, 4);
+  m.addStroke(foot, L + 4, Leather, D(sf::Color(20, 12, 10)), S({{-6.4, 119.3}, {8, 119.5}, {21, 119.3}}), 1.5f, 1.2f);
+  m.addStroke(foot, L + 4, Leather, D(sf::Color(30, 20, 16)), S({{-6, 106.6}, {1, 106}, {8.4, 107.6}}), 1.6f, 1.6f);
+  m.addEllipse(foot, L + 5, Gold, D(kGold), {cx + 2.f, 106.4f}, 1.1f, .9f, 0, .3f);
 }
 
-// ---------------------------------------------------------------- tabard and faulds
+// ---------------------------------------------------------------- tabard and side panels
 void tabard(CharacterModel& m) {
-  // side panels (white with gold borders) over each thigh
-  for (auto [bone, x0, L, k] : {std::tuple{ThighB, -3.f, 15, .72f}, std::tuple{ThighF, 3.f, 54, 1.f}}) {
-    m.addSmooth(bone, L, Cloth, dark(sf::Color(224, 220, 208), k), shift({{-7.4, -3}, {7.6, -3}, {8.8, 22}, {-5.4, 26}}, {x0, 0}), .7f, 3);
-    m.addStroke(bone, L + 1, Gold, dark(kGold, k), shift({{-7.2, -2}, {-6.6, 12}, {-5.4, 25}, {1.6, 24}, {8.6, 21.5}}, {x0, 0}), 1.f, 1.f);
+  for (auto [bone, cx, L, k] : {std::tuple{ThighB, kLegB, 18, .62f}, std::tuple{ThighF, kLegF, 57, 1.f}}) {
+    m.addSmooth(bone, L, Cloth, dark(kCream, k), shift({{-8.4, -4}, {8.6, -4}, {9.6, 20}, {1, 24.5}, {-6.6, 22}}, {cx, 0}), .8f, 3);
+    m.addStroke(bone, L + 1, Gold, dark(kGold, k), shift({{-8.2, -3}, {-7.4, 10}, {-6.4, 21.6}, {1, 24}, {9.4, 19.6}}, {cx, 0}), 1.1f, 1.1f);
   }
-  auto& t = m.addSmooth(Tabard, 56, Cloth, kNavy, {{4, -25}, {13, -25}, {13.6, 10}, {12, 38}, {9.5, 46.5}, {6.6, 38}, {5, 10}}, .8f, 4);
-  t.c1 = kNavyDeep; t.gA = {9, -25}; t.gB = {9, 46};
-  m.addStroke(Tabard, 57, Gold, kGold, {{5, -24}, {5.6, 10}, {6.9, 37}, {9.5, 45.4}}, 1.f, 1.f);
-  m.addStroke(Tabard, 57, Gold, kGold, {{12.4, -24}, {12.9, 10}, {11.8, 37}, {9.5, 45.4}}, 1.f, 1.f);
-  m.addStroke(Tabard, 57, Gold, kGold, {{9, -14}, {9.2, 8}, {9.4, 30}}, .8f, .6f);
-  for (float y : {14.f, 22.f, 30.f}) m.addStroke(Tabard, 57, Gold, kGold, {{7.4, y - 2}, {9.3, y + 1}, {11.2, y - 2}}, .7f, .7f);
+  auto& t = m.addSmooth(Tabard, 59, Cloth, kNavy, {{0, -29}, {9, -29}, {9.8, 4}, {8.6, 34}, {4.5, 44}, {.4, 34}, {-.8, 4}}, .9f, 4);
+  t.c1 = kNavyDeep; t.gA = {4.5f, -29}; t.gB = {4.5f, 44};
+  m.addStroke(Tabard, 60, Gold, kGold, {{.2, -28}, {-.2, 4}, {1, 33.4}, {4.5, 43}}, 1.1f, 1.1f);
+  m.addStroke(Tabard, 60, Gold, kGold, {{8.8, -28}, {9.2, 4}, {8, 33.4}, {4.5, 43}}, 1.1f, 1.1f);
+  m.addStroke(Tabard, 60, Gold, kGold, {{4.5, -22}, {4.5, 6}, {4.5, 32}}, .9f, .6f);
+  for (float y : {12.f, 20.f, 28.f}) m.addStroke(Tabard, 60, Gold, kGold, {{2.6, y - 2}, {4.5, y + 1}, {6.4, y - 2}}, .8f, .8f);
 }
 
 // ---------------------------------------------------------------- sword
 void sword(CharacterModel& m) {
-  m.addEllipse(Weapon, 79, Gold, kGold, {-1, 20.4f}, 2.2f, 2.2f, 0, .5f);
-  m.addSmooth(Weapon, 79, Leather, sf::Color(50, 30, 20), {{-2.2, 21.6}, {.2, 21.6}, {.4, 36.4}, {-2.4, 36.4}}, .5f, 2);
-  for (float y : {24.f, 28.f, 32.f}) m.addStroke(Weapon, 79, Leather, sf::Color(32, 20, 14), {{-2.2, y}, {.3, y + 1.6f}}, .5f, .5f);
-  m.addSmooth(Weapon, 80, Gold, kGold, {{-11.4, 37.4}, {-9.2, 35.4}, {-1, 36.4}, {7.2, 35.4}, {9.4, 37.4}, {7.2, 39.8}, {-1, 39.2}, {-9.2, 39.8}}, .7f, 4);
-  m.addEllipse(Weapon, 81, Gem, kGem, {-1, 37.8f}, 1.3f, 1.3f, 0, 0);
-  auto& blade = m.add(Weapon, 78, Steel, kBlade, {{-3.4, 39.6}, {1.4, 39.6}, {1.2, 118}, {-1, 133}, {-3.2, 118}}, .7f);
-  blade.c1 = sf::Color(150, 160, 182); blade.gA = {-3, 40}; blade.gB = {1.4f, 40};
-  m.addStroke(Weapon, 79, Steel, sf::Color(128, 138, 160), {{-1, 42}, {-1, 80}, {-1, 112}}, 1.1f, .6f);
-  m.addStroke(Weapon, 79, Steel, sf::Color(240, 245, 255), {{.9, 42}, {.8, 80}, {.5, 118}}, .45f, .2f);
-  m.weaponBase = {-1, 39.6f};
-  m.weaponTip = {-1, 133};
+  const float x = kArmF;
+  m.addEllipse(Weapon, 81, Gold, kGold, {x, 20.2f}, 2.6f, 2.6f, 0, .6f);
+  m.addEllipse(Weapon, 82, Gem, kGem, {x, 20.2f}, 1.1f, 1.1f, 0, 0);
+  m.addSmooth(Weapon, 81, Leather, sf::Color(52, 30, 20), {{x - 1.2, 21.6}, {x + 1.2, 21.6}, {x + 1.4, 36.6}, {x - 1.4, 36.6}}, .5f, 2);
+  for (float y : {24.f, 28.f, 32.f}) m.addStroke(Weapon, 81, Leather, sf::Color(30, 18, 12), {{x - 1.3, y}, {x + 1.3, y + 1.8}}, .55f, .55f);
+  m.addSmooth(Weapon, 82, Gold, kGold, {{x - 11, 37.6}, {x - 9.6, 35.2}, {x, 36.2}, {x + 9.6, 35.2}, {x + 11, 37.6}, {x + 9.6, 40.2}, {x, 39.4}, {x - 9.6, 40.2}}, .8f, 4);
+  m.addEllipse(Weapon, 83, Gem, kGem, {x, 37.9f}, 1.4f, 1.4f, 0, 0);
+  auto& blade = m.add(Weapon, 80, Steel, kBlade, {{x - 2.4f, 39.8f}, {x + 2.4f, 39.8f}, {x + 2.2f, 120}, {x, 136}, {x - 2.2f, 120}}, .8f);
+  blade.c1 = sf::Color(150, 162, 186); blade.gA = {x - 2.4f, 40}; blade.gB = {x + 2.4f, 40};
+  m.addStroke(Weapon, 81, Steel, sf::Color(124, 136, 160), {{x, 42}, {x, 80}, {x, 114}}, 1.1f, .6f);
+  m.addStroke(Weapon, 81, Steel, sf::Color(244, 248, 255), {{x + 1.7f, 42}, {x + 1.6f, 80}, {x + 1.3f, 118}}, .45f, .2f);
+  m.weaponBase = {x, 39.8f};
+  m.weaponTip = {x, 136};
 }
 
 // ---------------------------------------------------------------- animation library
@@ -392,26 +423,28 @@ CharacterModel buildLysandros() {
   head(m);
   torso(m);
   cape(m);
-  arm(m, ArmB, ForeB, HandB, -4.f, 20, .66f);   // far arm, in shadow
-  arm(m, ArmF, ForeF, HandF, 0.f, 80, 1.f);
-  leg(m, ThighB, ShinB, FootB, -3.f, 10, .66f);
-  leg(m, ThighF, ShinF, FootF, 3.f, 50, 1.f);
+  arm(m, ArmB, ForeB, HandB, kArmB, 20, .62f);   // far arm, in shadow
+  arm(m, ArmF, ForeF, HandF, kArmF, 83, 1.f);
+  leg(m, ThighB, ShinB, FootB, kLegB, 10, .62f);
+  leg(m, ThighF, ShinF, FootF, kLegF, 50, 1.f);
   tabard(m);
   sword(m);
-  // heroic build: widen torso, tabard, limbs and armour around each bone's axis
+  // broad-shouldered heroic build: widen the torso, cloak and limbs around their own axes
   for (auto& sh : m.shapes) {
     float k = 1.f, cx = 0.f;
     switch (sh.bone) {
-      case Spine: case Chest: case Tabard: k = 1.24f; cx = 0.f; break;
-      case ThighF: case ShinF: k = 1.16f; cx = 3.f; break;
-      case ThighB: case ShinB: k = 1.16f; cx = -3.f; break;
-      case ArmF: case ForeF: k = 1.14f; cx = -1.f; break;
-      case ArmB: case ForeB: k = 1.14f; cx = -5.f; break;
-      case Neck: k = 1.2f; cx = 1.f; break;
+      case Spine: case Tabard: k = 1.18f; cx = 1.f; break;
+      case Chest: k = 1.3f; cx = 1.5f; break;
+      case Neck: k = 1.15f; cx = 2.f; break;
+      case ThighF: case ShinF: k = 1.12f; cx = kLegF; break;
+      case ThighB: case ShinB: k = 1.12f; cx = kLegB; break;
+      case ArmF: case ForeF: k = 1.1f; cx = kArmF; break;
+      case ArmB: case ForeB: k = 1.1f; cx = kArmB; break;
       default: break;
     }
     if (k != 1.f) for (auto& q : sh.pts) q.x = cx + (q.x - cx) * k;
   }
+  for (auto& c : m.cloths) for (auto& a : c.anchors) a.x = 1.5f + (a.x - 1.5f) * 1.3f;
   animations(m);
   m.finalize();
   return m;
